@@ -147,20 +147,27 @@ class _MonthlyRewindBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final spotiflac = context.isSpotiFLAC;
     // SpotiFLAC keeps its neutral control fill and accent tint. Material keeps
     // the card neutral too: the statistics hero is the strong container.
-    final foreground = colors.onSurface;
-    final accent = spotiflac ? colors.primary : colors.tertiary;
-    final onAccent = spotiflac ? colors.onPrimary : colors.onTertiary;
+    final foreground = isApple ? apple.label : colors.onSurface;
+    final accent = isApple ? apple.accentPrimary : colors.tertiary;
+    final onAccent = isApple ? Colors.white : colors.onTertiary;
     return AppContentCard(
       margin: margin,
-      color: colors.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: context.tokens.borderRadiusCard,
-      ),
+      color: isApple
+          ? apple.secondarySystemBackground
+          : colors.surfaceContainerHigh,
+      shape: isApple
+          ? RoundedSuperellipseBorder(
+              borderRadius: context.tokens.borderRadiusCard,
+            )
+          : RoundedRectangleBorder(
+              borderRadius: context.tokens.borderRadiusCard,
+            ),
       onTap: () => openListeningRewind(context, ListeningRewindPeriod.weeks),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -179,22 +186,33 @@ class _MonthlyRewindBanner extends StatelessWidget {
                 children: [
                   Text(
                     l10n.listeningRewind,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: foreground,
-                    ),
+                    style: isApple
+                        ? AppleMusicTypography.headline(
+                            context,
+                          ).copyWith(color: foreground)
+                        : textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: foreground,
+                          ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     l10n.listeningRewindMonthlyReady,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(color: foreground),
+                    style: isApple
+                        ? AppleMusicTypography.subhead(
+                            context,
+                          ).copyWith(color: apple.secondaryLabel)
+                        : textTheme.bodyMedium?.copyWith(color: foreground),
                   ),
                 ],
               ),
             ),
-            AppIcon(Icons.chevron_right, color: foreground),
+            AppIcon(
+              Icons.chevron_right,
+              color: isApple ? apple.tertiaryLabel : foreground,
+            ),
           ],
         ),
       ),
@@ -216,13 +234,16 @@ class _YearlyRewindBanner extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final year = '${DateTime.now().year}';
     final foreground = colors.onPrimary;
-    final radius = context.isSpotiFLAC
-        ? BorderRadius.circular(28)
+    final isApple = context.isSpotiFLAC;
+    final radius = isApple
+        ? BorderRadius.circular(24)
         : context.tokens.borderRadiusCard;
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: Material(
-        borderRadius: radius,
+        shape: isApple
+            ? RoundedSuperellipseBorder(borderRadius: radius)
+            : RoundedRectangleBorder(borderRadius: radius),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: BoxDecoration(
@@ -248,6 +269,7 @@ class _YearlyRewindBanner extends StatelessWidget {
                         height: 1,
                         fontWeight: FontWeight.w900,
                         color: foreground.withValues(alpha: 0.16),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),

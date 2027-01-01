@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:spotiflac/models/theme_settings.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
 
@@ -28,7 +29,7 @@ class AppTheme {
   static const PageTransitionsTheme _pageTransitionsTheme =
       PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: SpringPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
@@ -39,6 +40,7 @@ class AppTheme {
     Color? seedColor,
     bool useSystemFont = false,
     String? fontFamily,
+    bool highContrast = false,
   }) {
     final scheme =
         dynamicScheme ??
@@ -76,6 +78,10 @@ class AppTheme {
       dividerTheme: _dividerTheme(scheme),
       extensions: <ThemeExtension<dynamic>>[
         isDesktopPlatform ? AppTokens.desktop : AppTokens.standard,
+        AppleMusicColors.resolve(
+          brightness: Brightness.light,
+          highContrast: highContrast,
+        ),
       ],
       fontFamily: family,
       textTheme: textTheme,
@@ -89,6 +95,7 @@ class AppTheme {
     bool isAmoled = false,
     bool useSystemFont = false,
     String? fontFamily,
+    bool highContrast = false,
   }) {
     final scheme =
         dynamicScheme ??
@@ -127,6 +134,11 @@ class AppTheme {
       dividerTheme: _dividerTheme(scheme),
       extensions: <ThemeExtension<dynamic>>[
         isDesktopPlatform ? AppTokens.desktop : AppTokens.standard,
+        AppleMusicColors.resolve(
+          brightness: Brightness.dark,
+          elevated: isAmoled,
+          highContrast: highContrast,
+        ),
       ],
       fontFamily: family,
       textTheme: textTheme,

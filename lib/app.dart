@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -240,11 +241,28 @@ class SpotiFLACApp extends ConsumerWidget {
           // dialogs stay centered on large/foldable devices.
           builder: (context, child) {
             final mediaQuery = MediaQuery.of(context);
-            Widget appContent = _OrientationFade(
-              child: AppScaffoldMessenger(
-                child: PlaybackFeedback(
-                  child: DesktopLibraryDropTarget(
-                    child: child ?? const SizedBox.shrink(),
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            Widget appContent = AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarContrastEnforced: false,
+                statusBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: isDark
+                    ? Brightness.dark
+                    : Brightness.light,
+                systemNavigationBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+              child: _OrientationFade(
+                child: AppScaffoldMessenger(
+                  child: PlaybackFeedback(
+                    child: DesktopLibraryDropTarget(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

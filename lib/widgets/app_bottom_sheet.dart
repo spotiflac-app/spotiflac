@@ -26,21 +26,26 @@ class AppSheetHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final spotiflac = context.isSpotiFLAC;
     // Desktop shows sheets as dialogs, which nothing drags.
     if (isDesktopPlatform) return SizedBox(height: tokens.gapMd);
+    final width = spotiflac ? 36.0 : _width;
+    final height = spotiflac ? 5.0 : _height;
     return ExcludeSemantics(
       child: Center(
         child: Container(
-          width: _width,
-          height: _height,
+          width: width,
+          height: height,
           margin:
               margin ??
               EdgeInsets.only(top: tokens.gapMd, bottom: tokens.gapSm),
           decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(_height / 2),
+            color: spotiflac
+                ? context.appleColors.tertiaryLabel
+                : Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+            borderRadius: BorderRadius.circular(height / 2),
           ),
         ),
       ),
@@ -108,9 +113,13 @@ class AppBottomSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title!,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.isSpotiFLAC
+                        ? AppleMusicTypography.title3(
+                            context,
+                          ).copyWith(color: context.appleColors.label)
+                        : theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                   ),
                 ),
                 if (trailing != null) ...[
@@ -132,9 +141,13 @@ class AppBottomSheet extends StatelessWidget {
               subtitle!,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: context.isSpotiFLAC
+                  ? AppleMusicTypography.subhead(
+                      context,
+                    ).copyWith(color: context.appleColors.secondaryLabel)
+                  : theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
             ),
           ),
         Flexible(child: child),
@@ -568,6 +581,7 @@ class AppSheetOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final apple = context.appleColors;
     final trailing = _isChoice
         ? selected == true
               ? AppIcon(Icons.check, color: scheme.primary)
@@ -596,7 +610,7 @@ class AppSheetOption extends StatelessWidget {
             inMutuallyExclusiveGroup: true,
             child: this.title,
           );
-    Widget adaptedIcon(Widget widget, double size) {
+    Widget adaptedIcon(Widget widget, double size, {Color? fallbackColor}) {
       final (icon, color) = switch (widget) {
         Icon(:final icon?, :final color) => (icon, color),
         AppIcon(:final icon?, :final color) => (icon, color),
@@ -606,7 +620,9 @@ class AppSheetOption extends StatelessWidget {
         return Icon(
           spotiflacIconFor(icon),
           size: size,
-          color: enabled ? color ?? scheme.primary : theme.disabledColor,
+          color: enabled
+              ? color ?? fallbackColor ?? apple.label
+              : apple.tertiaryLabel,
         );
       }
       return widget;
@@ -620,7 +636,7 @@ class AppSheetOption extends StatelessWidget {
       child: Row(
         children: [
           if (leading != null) ...[
-            adaptedIcon(leading!, 24),
+            adaptedIcon(leading!, 22),
             const SizedBox(width: 16),
           ],
           Expanded(
@@ -628,8 +644,8 @@ class AppSheetOption extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DefaultTextStyle(
-                  style: theme.textTheme.bodyLarge!.copyWith(
-                    color: enabled ? scheme.onSurface : theme.disabledColor,
+                  style: AppleMusicTypography.body(context).copyWith(
+                    color: enabled ? apple.label : apple.tertiaryLabel,
                     fontWeight: FontWeight.w500,
                   ),
                   child: title,
@@ -637,10 +653,10 @@ class AppSheetOption extends StatelessWidget {
                 if (subtitle != null) ...[
                   const SizedBox(height: 4),
                   DefaultTextStyle(
-                    style: theme.textTheme.bodySmall!.copyWith(
+                    style: AppleMusicTypography.footnote(context).copyWith(
                       color: enabled
-                          ? scheme.onSurfaceVariant
-                          : theme.disabledColor,
+                          ? apple.secondaryLabel
+                          : apple.tertiaryLabel,
                     ),
                     child: subtitle!,
                   ),
@@ -650,7 +666,7 @@ class AppSheetOption extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const SizedBox(width: 12),
-            adaptedIcon(trailing, 20),
+            adaptedIcon(trailing, 20, fallbackColor: scheme.primary),
           ],
         ],
       ),

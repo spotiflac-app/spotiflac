@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
 import 'package:spotiflac/widgets/desktop/detail_header.dart';
@@ -118,6 +120,8 @@ class _CollectionScaffoldState extends State<CollectionScaffold> {
                     // Desktop pages scroll under the floating player.
                     : isDesktopPlatform
                     ? desktopDetailBottomInset
+                    : context.isSpotiFLAC
+                    ? context.tokens.bottomChromeClearance
                     : 32,
               ),
             ),

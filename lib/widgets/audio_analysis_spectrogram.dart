@@ -125,7 +125,11 @@ class _SpectrogramView extends StatelessWidget {
               children: [
                 const Text(
                   '-120 dBFS',
-                  style: TextStyle(color: labelColor, fontSize: 10),
+                  style: TextStyle(
+                    color: labelColor,
+                    fontSize: 10,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -140,7 +144,11 @@ class _SpectrogramView extends StatelessWidget {
                 const SizedBox(width: 8),
                 const Text(
                   '0 dBFS',
-                  style: TextStyle(color: labelColor, fontSize: 10),
+                  style: TextStyle(
+                    color: labelColor,
+                    fontSize: 10,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
@@ -152,12 +160,20 @@ class _SpectrogramView extends StatelessWidget {
               children: [
                 Text(
                   '${context.l10n.audioAnalysisSampleRate}: $sampleRate Hz',
-                  style: const TextStyle(color: labelColor, fontSize: 11),
+                  style: const TextStyle(
+                    color: labelColor,
+                    fontSize: 11,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
                 const Spacer(),
                 Text(
                   '${context.l10n.audioAnalysisNyquist}: ${(maxFreq / 1000).toStringAsFixed(1)} kHz',
-                  style: const TextStyle(color: labelColor, fontSize: 11),
+                  style: const TextStyle(
+                    color: labelColor,
+                    fontSize: 11,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
@@ -373,9 +389,17 @@ Future<Uint8List> renderAudioSpectrogramPng({
   );
   final detailsPainter = text(
     details.join('   '),
-    const TextStyle(color: labelColor, fontSize: 11),
+    const TextStyle(
+      color: labelColor,
+      fontSize: 11,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
   );
-  const legendStyle = TextStyle(color: labelColor, fontSize: 10);
+  const legendStyle = TextStyle(
+    color: labelColor,
+    fontSize: 10,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
   final minLabel = text('-120 dBFS', legendStyle);
   final maxLabel = text('0 dBFS', legendStyle);
 

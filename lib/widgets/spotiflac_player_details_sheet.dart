@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 import 'package:spotiflac/widgets/spotiflac_metadata_row.dart';
@@ -41,9 +43,9 @@ class SpotiFLACPlayerDetailsSheet extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       context.l10n.nowPlayingDetails,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppleMusicTypography.title3(
+                        context,
+                      ).copyWith(color: theme.colorScheme.onSurface),
                     ),
                   ),
                   CupertinoButton(
@@ -51,9 +53,9 @@ class SpotiFLACPlayerDetailsSheet extends ConsumerWidget {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       context.l10n.dialogDone,
-                      style: theme.textTheme.bodyLarge?.copyWith(
+                      style: AppleMusicTypography.headline(
+                        context,
                         color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -71,8 +73,10 @@ class SpotiFLACPlayerDetailsSheet extends ConsumerWidget {
                         sliver: SliverToBoxAdapter(
                           child: Row(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
+                              ClipRSuperellipse(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusThumb,
+                                ),
                                 child: SizedBox.square(
                                   dimension: 70,
                                   child: PlayerArtwork(

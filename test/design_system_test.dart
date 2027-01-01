@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotiflac/l10n/app_localizations.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/app_theme.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
@@ -16,7 +17,9 @@ import 'package:spotiflac/theme/cover_palette.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/app_content_card.dart';
 import 'package:spotiflac/widgets/album_detail_header.dart';
+import 'package:spotiflac/widgets/app_press_scale.dart';
 import 'package:spotiflac/widgets/app_search_field.dart';
+import 'package:spotiflac/widgets/glass_surface.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
 import 'package:spotiflac/widgets/collection_scaffold.dart';
@@ -1052,6 +1055,138 @@ void main() {
       expect(find.text('Folder lost'), findsOneWidget);
       expect(find.text('Pick it again'), findsOneWidget);
       expect(find.text('Fix'), findsOneWidget);
+    });
+  });
+
+  group('GlassSurface and spring motion', () {
+    testWidgets('GlassSurface prevents glass-on-glass nesting and falls back on high contrast', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SpotiFLACTheme.build(Brightness.dark),
+            home: const Scaffold(
+              body: GlassSurface(
+                child: SizedBox(
+                  width: 240,
+                  height: 120,
+                  child: GlassSurface(
+                    child: Center(child: Text('Nested')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(BackdropFilter), findsOneWidget);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SpotiFLACTheme.build(Brightness.dark),
+            home: const Scaffold(
+              body: GlassSurface(
+                child: SizedBox(width: 240, height: 120),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    testWidgets('AppPressScale shrinks on press and respects disableAnimations', (
+      tester,
+    ) async {
+      for (final disableAnimations in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: disableAnimations),
+              child: const Scaffold(
+                body: Center(
+                  child: AppPressScale(
+                    child: SizedBox(
+                      key: ValueKey('press-target'),
+                      width: 100,
+                      height: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('press-target'))),
+        );
+        await tester.pump(const Duration(milliseconds: 80));
+
+        if (disableAnimations) {
+          expect(find.byType(AnimatedScale), findsNothing);
+        } else {
+          final scale = tester.widget<AnimatedScale>(
+            find.byType(AnimatedScale),
+          );
+          expect(scale.scale, AppMotion.buttonPressScaleFactor);
+        }
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        if (!disableAnimations) {
+          final scale = tester.widget<AnimatedScale>(
+            find.byType(AnimatedScale),
+          );
+          expect(scale.scale, 1.0);
+        }
+      }
+    });
+
+    testWidgets('AppMotion.surfaceEntrance uses spring in SpotiFLAC and crossfade when reduced', (
+      tester,
+    ) async {
+      late AnimationStyle? normalStyle;
+      late AnimationStyle? reducedStyle;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SpotiFLACTheme.build(Brightness.dark),
+          home: Column(
+            children: [
+              Builder(
+                builder: (context) {
+                  normalStyle = AppMotion.surfaceEntrance(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+              MediaQuery(
+                data: const MediaQueryData(disableAnimations: true),
+                child: Builder(
+                  builder: (context) {
+                    reducedStyle = AppMotion.surfaceEntrance(context);
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(normalStyle, isNotNull);
+      expect(normalStyle!.curve, isA<SpringCurve>());
+      expect(reducedStyle!.duration, AppMotion.reduceMotionFade.duration);
     });
   });
 }

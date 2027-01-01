@@ -810,17 +810,28 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
     bool emphasized = false,
     IconData? icon,
   }) {
-    final foreground = emphasized
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurfaceVariant;
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final foreground = isApple
+        ? (emphasized ? apple.accentPrimary : apple.secondaryLabel)
+        : (emphasized
+              ? colorScheme.onPrimaryContainer
+              : colorScheme.onSurfaceVariant);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: emphasized
-            ? colorScheme.primaryContainer
-            : colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: isApple
+          ? ShapeDecoration(
+              color: emphasized
+                  ? apple.accentPrimary.withValues(alpha: 0.14)
+                  : apple.tertiarySystemFill,
+              shape: const StadiumBorder(),
+            )
+          : BoxDecoration(
+              color: emphasized
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+            ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -830,11 +841,17 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
           ],
           Text(
             label,
-            style: TextStyle(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
+            style: isApple
+                ? AppleMusicTypography.caption1(context).copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  )
+                : TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
           ),
         ],
       ),
@@ -922,9 +939,13 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
                     ? const EdgeInsets.all(12)
                     : const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 decoration: context.isSpotiFLAC
-                    ? BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
+                    ? ShapeDecoration(
+                        color: context.appleColors.tertiarySystemBackground,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(
+                            context.tokens.radiusControl,
+                          ),
+                        ),
                       )
                     : null,
                 child: Row(

@@ -6,6 +6,7 @@ import 'package:spotiflac/providers/library_collections_provider.dart';
 import 'package:spotiflac/screens/artist_screen.dart';
 import 'package:spotiflac/screens/weekly_releases_screen.dart';
 import 'package:spotiflac/services/cover_cache_manager.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
@@ -105,7 +106,12 @@ class FavoriteArtistsScreen extends ConsumerWidget {
                           ),
                     trailing: AppIconButton(
                       tooltip: context.l10n.artistOptionRemoveFromFavorites,
-                      icon: Icon(Icons.favorite, color: colorScheme.error),
+                      icon: Icon(
+                        Icons.favorite,
+                        color: context.isSpotiFLAC
+                            ? context.appleColors.destructive
+                            : colorScheme.error,
+                      ),
                       onPressed: () async {
                         await ref
                             .read(libraryCollectionsProvider.notifier)

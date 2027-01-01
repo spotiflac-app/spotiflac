@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
+import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 
@@ -90,6 +91,14 @@ class HomeProfileButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider).value;
+    final updatesCount = ref.watch(
+      repoProvider.select((s) => s.updatesAvailableCount),
+    );
+    final avatar = ProfileAvatar(
+      name: profile?.name ?? '',
+      photoPath: profile?.photoPath,
+      size: 44,
+    );
     return IconButton(
       tooltip: context.l10n.settingsTitle,
       iconSize: 44,
@@ -97,11 +106,9 @@ class HomeProfileButton extends ConsumerWidget {
       constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
       visualDensity: VisualDensity.standard,
       onPressed: () => ShellNavigationService.requestTab(ShellTab.settings),
-      icon: ProfileAvatar(
-        name: profile?.name ?? '',
-        photoPath: profile?.photoPath,
-        size: 44,
-      ),
+      icon: updatesCount > 0
+          ? Badge(label: Text('$updatesCount'), child: avatar)
+          : avatar,
     );
   }
 }

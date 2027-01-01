@@ -693,33 +693,40 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
           isPlaying: isPlaying,
           trackNumber: track.trackNumber,
           trackName: track.trackName,
-          subtitle: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  track.artistName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
-                ),
-              ),
-              if (track.format != null) ...[
-                Text(
-                  ' • ',
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+          subtitle: Builder(
+            builder: (context) {
+              final isApple = context.isSpotiFLAC;
+              final apple = context.appleColors;
+              final metaStyle = isApple
+                  ? AppleMusicTypography.footnote(context).copyWith(
+                      color: apple.secondaryLabel,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  : TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    );
+              return Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      track.artistName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: isApple
+                          ? AppleMusicTypography.footnote(
+                              context,
+                            ).copyWith(color: apple.secondaryLabel)
+                          : TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
                   ),
-                ),
-                Text(
-                  track.format!.toUpperCase(),
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ],
+                  if (track.format != null) ...[
+                    Text(' • ', style: metaStyle),
+                    Text(track.format!.toUpperCase(), style: metaStyle),
+                  ],
+                ],
+              );
+            },
           ),
           isSelectionMode: isSelectionMode,
           isSelected: selectedIds.contains(track.id),

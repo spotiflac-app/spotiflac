@@ -5,6 +5,7 @@ import 'package:spotiflac/providers/download_queue_provider.dart';
 import 'package:spotiflac/providers/local_library_provider.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/clickable_metadata.dart';
 import 'package:spotiflac/controllers/local_playback.dart';
@@ -99,13 +100,21 @@ class TrackListTile extends ConsumerWidget {
                 extensionId: track.source,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
+                style: context.isSpotiFLAC
+                    ? AppleMusicTypography.footnote(
+                        context,
+                      ).copyWith(color: context.appleColors.secondaryLabel)
+                    : TextStyle(color: colorScheme.onSurfaceVariant),
               )
             : Text(
                 track.artistName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
+                style: context.isSpotiFLAC
+                    ? AppleMusicTypography.footnote(
+                        context,
+                      ).copyWith(color: context.appleColors.secondaryLabel)
+                    : TextStyle(color: colorScheme.onSurfaceVariant),
               ),
         badges: [
           ...buildQualityBadges(

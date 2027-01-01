@@ -459,7 +459,7 @@ void main() {
       await tester.pumpAndSettle();
       // SpotiFLAC opens its Downloads page, not whichever Library page was
       // open last.
-      expect(requested, spotiflac ? isEmpty : [ShellTab.library]);
+      expect(requested, spotiflac ? isEmpty : [ShellTab.downloads]);
       expect(links, spotiflac ? ['downloads'] : isEmpty);
       expect(popover, findsNothing);
     });

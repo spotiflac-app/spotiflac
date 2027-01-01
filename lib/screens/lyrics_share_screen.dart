@@ -2,12 +2,14 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EShapeKind;
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/cover_palette.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/lyrics_parser.dart';
 import 'package:spotiflac/utils/widget_capture.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
@@ -183,6 +185,8 @@ class _LyricsShareScreenState extends State<LyricsShareScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tokens = context.tokens;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final l10n = context.l10n;
     final source = _artSource;
     return Scaffold(
@@ -207,43 +211,86 @@ class _LyricsShareScreenState extends State<LyricsShareScreen> {
                     aspectRatio:
                         lyricsShareCardSize.width / lyricsShareCardSize.height,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.shadow.withValues(alpha: 0.22),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: FittedBox(
-                          child: CoverPaletteBuilder(
-                            imageSource: source,
-                            builder: (context, _) => RepaintBoundary(
-                              key: _cardKey,
-                              child: LyricsShareCard(
-                                title: widget.mediaItem.title,
-                                artist: widget.mediaItem.artist ?? '',
-                                artUri: widget.mediaItem.artUri?.toString(),
-                                lines: _quoted,
-                                background: _background,
-                                coverColor: source == null
-                                    ? null
-                                    : CoverPalette.sourceColor(
-                                        source,
-                                        Theme.of(context).brightness,
+                      decoration: spotiflac
+                          ? ShapeDecoration(
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              shadows: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.24),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            )
+                          : BoxDecoration(
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow.withValues(alpha: 0.22),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                      child: spotiflac
+                          ? ClipRSuperellipse(
+                              borderRadius: BorderRadius.circular(28),
+                              child: FittedBox(
+                                child: CoverPaletteBuilder(
+                                  imageSource: source,
+                                  builder: (context, _) => RepaintBoundary(
+                                    key: _cardKey,
+                                    child: LyricsShareCard(
+                                      title: widget.mediaItem.title,
+                                      artist: widget.mediaItem.artist ?? '',
+                                      artUri: widget.mediaItem.artUri
+                                          ?.toString(),
+                                      lines: _quoted,
+                                      background: _background,
+                                      coverColor: source == null
+                                          ? null
+                                          : CoverPalette.sourceColor(
+                                              source,
+                                              Theme.of(context).brightness,
+                                            ),
+                                      placeholder: l10n.lyricsShareSelectHint(
+                                        lyricsShareMaxLines,
                                       ),
-                                placeholder: l10n.lyricsShareSelectHint(
-                                  lyricsShareMaxLines,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: FittedBox(
+                                child: CoverPaletteBuilder(
+                                  imageSource: source,
+                                  builder: (context, _) => RepaintBoundary(
+                                    key: _cardKey,
+                                    child: LyricsShareCard(
+                                      title: widget.mediaItem.title,
+                                      artist: widget.mediaItem.artist ?? '',
+                                      artUri: widget.mediaItem.artUri
+                                          ?.toString(),
+                                      lines: _quoted,
+                                      background: _background,
+                                      coverColor: source == null
+                                          ? null
+                                          : CoverPalette.sourceColor(
+                                              source,
+                                              Theme.of(context).brightness,
+                                            ),
+                                      placeholder: l10n.lyricsShareSelectHint(
+                                        lyricsShareMaxLines,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
                 ),
@@ -261,9 +308,13 @@ class _LyricsShareScreenState extends State<LyricsShareScreen> {
                   Expanded(
                     child: Text(
                       l10n.lyricsShareSelectHint(lyricsShareMaxLines),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: spotiflac
+                          ? AppleMusicTypography.subhead(
+                              context,
+                            ).copyWith(color: apple.secondaryLabel)
+                          : theme.textTheme.titleSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                     ),
                   ),
                   _SelectionCount(count: _selected.length),
@@ -357,11 +408,15 @@ class _BackgroundPicker extends StatelessWidget {
       ),
     };
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: ShapeDecoration(
-        color: colors.surfaceContainerHigh,
+        color: spotiflac
+            ? apple.secondarySystemBackground
+            : colors.surfaceContainerHigh,
         shape: const StadiumBorder(),
       ),
       child: Row(
@@ -381,7 +436,10 @@ class _BackgroundPicker extends StatelessWidget {
                   // the swatch so it takes the swatch's shape.
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => onChanged(option),
+                    onTap: () {
+                      if (spotiflac) HapticFeedback.selectionClick();
+                      onChanged(option);
+                    },
                     child: SizedBox(
                       height: 52,
                       child: Center(
@@ -402,15 +460,25 @@ class _BackgroundPicker extends StatelessWidget {
                             gradient: swatches[option],
                             border: Border.all(
                               color: option == value
-                                  ? colors.primary
-                                  : colors.outlineVariant,
+                                  ? (spotiflac
+                                        ? apple.accentPrimary
+                                        : colors.primary)
+                                  : (spotiflac
+                                        ? apple.separator
+                                        : colors.outlineVariant),
                               width: option == value ? 2.5 : 1,
                             ),
                           ),
                           child: Material(
                             type: MaterialType.transparency,
                             child: InkWell(
-                              onTap: () => onChanged(option),
+                              splashFactory: spotiflac
+                                  ? NoSplash.splashFactory
+                                  : null,
+                              onTap: () {
+                                if (spotiflac) HapticFeedback.selectionClick();
+                                onChanged(option);
+                              },
                               child: Center(
                                 child: option == value
                                     ? AppIcon(
@@ -454,6 +522,8 @@ class _SelectionCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final active = count > 0;
     return AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
@@ -461,15 +531,26 @@ class _SelectionCount extends StatelessWidget {
           : const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: ShapeDecoration(
-        color: active ? colors.primaryContainer : colors.surfaceContainerHigh,
+        color: spotiflac
+            ? (active ? apple.accentPrimary : apple.tertiarySystemFill)
+            : (active ? colors.primaryContainer : colors.surfaceContainerHigh),
         shape: const StadiumBorder(),
       ),
       child: Text(
         '$count/$lyricsShareMaxLines',
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: active ? colors.onPrimaryContainer : colors.onSurfaceVariant,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
+        style:
+            (spotiflac
+                    ? AppleMusicTypography.footnote(context)
+                    : theme.textTheme.labelLarge)
+                ?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: spotiflac
+                      ? (active ? Colors.white : apple.secondaryLabel)
+                      : (active
+                            ? colors.onPrimaryContainer
+                            : colors.onSurfaceVariant),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
       ),
     );
   }
@@ -494,11 +575,15 @@ class _LineChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     // Segmented list: rows sit 2dp apart with large outer corners and small
     // inner ones; a selected row rounds fully and turns tonal.
     const outer = Radius.circular(20);
     const inner = Radius.circular(6);
-    final radius = selected
+    final radius = spotiflac
+        ? const BorderRadius.all(Radius.circular(12))
+        : selected
         ? const BorderRadius.all(outer)
         : BorderRadius.vertical(
             top: first ? outer : inner,
@@ -508,7 +593,7 @@ class _LineChoice extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 220);
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : 2),
+      padding: EdgeInsets.only(bottom: last ? 0 : (spotiflac ? 6 : 2)),
       child: MergeSemantics(
         child: Semantics(
           checked: selected,
@@ -519,15 +604,24 @@ class _LineChoice extends StatelessWidget {
             curve: Curves.easeOutCubic,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: selected
-                  ? colors.secondaryContainer
-                  : colors.surfaceContainerLow,
+              color: spotiflac
+                  ? (selected
+                        ? apple.accentPrimary.withValues(alpha: 0.14)
+                        : apple.secondarySystemBackground)
+                  : (selected
+                        ? colors.secondaryContainer
+                        : colors.surfaceContainerLow),
               borderRadius: radius,
             ),
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                onTap: onTap,
+                splashFactory: spotiflac ? NoSplash.splashFactory : null,
+                highlightColor: spotiflac ? apple.tertiarySystemFill : null,
+                onTap: () {
+                  if (spotiflac) HapticFeedback.selectionClick();
+                  onTap();
+                },
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 56),
                   child: Padding(
@@ -543,19 +637,30 @@ class _LineChoice extends StatelessWidget {
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: selected ? colors.primary : null,
+                            color: selected
+                                ? (spotiflac
+                                      ? apple.accentPrimary
+                                      : colors.primary)
+                                : null,
                             borderRadius: BorderRadius.circular(
-                              selected ? 8 : 12,
+                              spotiflac ? 12 : (selected ? 8 : 12),
                             ),
                             border: selected
                                 ? null
-                                : Border.all(color: colors.outline, width: 2),
+                                : Border.all(
+                                    color: spotiflac
+                                        ? apple.tertiaryLabel
+                                        : colors.outline,
+                                    width: spotiflac ? 1.5 : 2,
+                                  ),
                           ),
                           child: selected
                               ? AppIcon(
                                   Icons.check_rounded,
                                   size: 18,
-                                  color: colors.onPrimary,
+                                  color: spotiflac
+                                      ? Colors.white
+                                      : colors.onPrimary,
                                 )
                               : null,
                         ),
@@ -564,13 +669,23 @@ class _LineChoice extends StatelessWidget {
                           child: Text(
                             line.text,
                             style:
-                                (line.background
-                                        ? theme.textTheme.bodyMedium
-                                        : theme.textTheme.bodyLarge)
+                                (spotiflac
+                                        ? (line.background
+                                              ? AppleMusicTypography.subhead(
+                                                  context,
+                                                )
+                                              : AppleMusicTypography.body(
+                                                  context,
+                                                ))
+                                        : (line.background
+                                              ? theme.textTheme.bodyMedium
+                                              : theme.textTheme.bodyLarge))
                                     ?.copyWith(
-                                      color: selected
-                                          ? colors.onSecondaryContainer
-                                          : colors.onSurface,
+                                      color: spotiflac
+                                          ? apple.label
+                                          : (selected
+                                                ? colors.onSecondaryContainer
+                                                : colors.onSurface),
                                     ),
                           ),
                         ),
@@ -646,29 +761,54 @@ class LyricsShareCard extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: foreground.withValues(alpha: light ? 0.06 : 0.12),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
+                    decoration: context.isSpotiFLAC
+                        ? ShapeDecoration(
+                            color: foreground.withValues(
+                              alpha: light ? 0.06 : 0.12,
+                            ),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: foreground.withValues(
+                              alpha: light ? 0.06 : 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(28),
+                          ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Row(
                           children: [
-                            AppShapeClip(
-                              kind: M3EShapeKind.cookie4Sided,
-                              fallbackRadius: BorderRadius.circular(10),
-                              child: SizedBox.square(
-                                dimension: 52,
-                                child: PlayerArtwork(
-                                  artUri: artUri,
-                                  colorScheme: scheme,
-                                  iconSize: 24,
-                                  cacheWidth: 156,
+                            if (context.isSpotiFLAC)
+                              ClipRSuperellipse(
+                                borderRadius: BorderRadius.circular(10),
+                                child: SizedBox.square(
+                                  dimension: 52,
+                                  child: PlayerArtwork(
+                                    artUri: artUri,
+                                    colorScheme: scheme,
+                                    iconSize: 24,
+                                    cacheWidth: 156,
+                                  ),
+                                ),
+                              )
+                            else
+                              AppShapeClip(
+                                kind: M3EShapeKind.cookie4Sided,
+                                fallbackRadius: BorderRadius.circular(10),
+                                child: SizedBox.square(
+                                  dimension: 52,
+                                  child: PlayerArtwork(
+                                    artUri: artUri,
+                                    colorScheme: scheme,
+                                    iconSize: 24,
+                                    cacheWidth: 156,
+                                  ),
                                 ),
                               ),
-                            ),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(

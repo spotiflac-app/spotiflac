@@ -29,7 +29,9 @@ import 'package:spotiflac/widgets/app_icon_button.dart';
 import 'package:spotiflac/widgets/app_loading_indicator.dart';
 
 class RepoTab extends ConsumerStatefulWidget {
-  const RepoTab({super.key});
+  const RepoTab({super.key, this.asPage = false});
+
+  final bool asPage;
 
   @override
   ConsumerState<RepoTab> createState() => _RepoTabState();
@@ -109,20 +111,35 @@ class _RepoTabState extends ConsumerState<RepoTab> {
             ref.read(repoProvider.notifier).refresh(forceRefresh: true),
         child: CustomScrollView(
           slivers: [
-            AppSliverHeader.tabRoot(
-              alignToContent: true,
-              title: context.l10n.storeTitle,
-              actions: [
-                if (hasRegistryUrl)
-                  AppIconButton(
-                    icon: Icon(
-                      context.isSpotiFLAC ? CupertinoIcons.link : Icons.link,
+            if (widget.asPage)
+              AppSliverHeader.page(
+                title: context.l10n.storeTitle,
+                actions: [
+                  if (hasRegistryUrl)
+                    AppIconButton(
+                      icon: Icon(
+                        context.isSpotiFLAC ? CupertinoIcons.link : Icons.link,
+                      ),
+                      tooltip: context.l10n.storeChangeRepoTooltip,
+                      onPressed: () => _showChangeRepoDialog(registryUrl),
                     ),
-                    tooltip: context.l10n.storeChangeRepoTooltip,
-                    onPressed: () => _showChangeRepoDialog(registryUrl),
-                  ),
-              ],
-            ),
+                ],
+              )
+            else
+              AppSliverHeader.tabRoot(
+                alignToContent: true,
+                title: context.l10n.storeTitle,
+                actions: [
+                  if (hasRegistryUrl)
+                    AppIconButton(
+                      icon: Icon(
+                        context.isSpotiFLAC ? CupertinoIcons.link : Icons.link,
+                      ),
+                      tooltip: context.l10n.storeChangeRepoTooltip,
+                      onPressed: () => _showChangeRepoDialog(registryUrl),
+                    ),
+                ],
+              ),
 
             if (!hasRegistryUrl)
               SliverFillRemaining(
@@ -424,23 +441,40 @@ class _RepoTabState extends ConsumerState<RepoTab> {
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: context.isSpotiFLAC
+                      ? ShapeDecoration(
+                          color: context.appleColors.destructive.withValues(
+                            alpha: 0.14,
+                          ),
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusThumb,
+                            ),
+                          ),
+                        )
+                      : BoxDecoration(
+                          color: colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.error_outline,
                         size: 20,
-                        color: colorScheme.onErrorContainer,
+                        color: context.isSpotiFLAC
+                            ? context.appleColors.destructive
+                            : colorScheme.onErrorContainer,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           context.friendlyError(error),
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colorScheme.onErrorContainer),
+                              ?.copyWith(
+                                color: context.isSpotiFLAC
+                                    ? context.appleColors.destructive
+                                    : colorScheme.onErrorContainer,
+                              ),
                         ),
                       ),
                     ],
@@ -766,7 +800,7 @@ class _CategoryChip extends ConsumerWidget {
                   vertical: 10,
                 ),
                 color: isSelected
-                    ? colorScheme.primary.withValues(alpha: 0.10)
+                    ? context.appleColors.accentPrimary.withValues(alpha: 0.12)
                     : Colors.transparent,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -775,8 +809,8 @@ class _CategoryChip extends ConsumerWidget {
                       spotiflacIconFor(icon),
                       size: 18,
                       color: isSelected
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
+                          ? context.appleColors.accentPrimary
+                          : context.appleColors.secondaryLabel,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -960,14 +994,24 @@ class _ExtensionItem extends StatelessWidget {
           Expanded(child: Text(extension.displayName)),
           Container(
             padding: tokens.badgePadding,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest,
-              borderRadius: tokens.borderRadiusBadge,
-            ),
+            decoration: context.isSpotiFLAC
+                ? ShapeDecoration(
+                    color: context.appleColors.tertiarySystemFill,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: tokens.borderRadiusBadge,
+                    ),
+                  )
+                : BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: tokens.borderRadiusBadge,
+                  ),
             child: Text(
               'v${extension.version}',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: context.isSpotiFLAC
+                    ? context.appleColors.secondaryLabel
+                    : colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -976,17 +1020,28 @@ class _ExtensionItem extends StatelessWidget {
       subtitle: extension.requiresNewerApp
           ? Container(
               padding: tokens.badgePadding,
-              decoration: BoxDecoration(
-                color: colorScheme.errorContainer,
-                borderRadius: tokens.borderRadiusBadge,
-              ),
+              decoration: context.isSpotiFLAC
+                  ? ShapeDecoration(
+                      color: context.appleColors.destructive.withValues(
+                        alpha: 0.14,
+                      ),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: tokens.borderRadiusBadge,
+                      ),
+                    )
+                  : BoxDecoration(
+                      color: colorScheme.errorContainer,
+                      borderRadius: tokens.borderRadiusBadge,
+                    ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.warning_amber_rounded,
                     size: 12,
-                    color: colorScheme.onErrorContainer,
+                    color: context.isSpotiFLAC
+                        ? context.appleColors.destructive
+                        : colorScheme.onErrorContainer,
                   ),
                   SizedBox(width: tokens.gapXs),
                   Text(
@@ -994,8 +1049,11 @@ class _ExtensionItem extends StatelessWidget {
                       extension.minAppVersion ?? '',
                     ),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onErrorContainer,
+                      color: context.isSpotiFLAC
+                          ? context.appleColors.destructive
+                          : colorScheme.onErrorContainer,
                       fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],

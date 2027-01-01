@@ -1413,14 +1413,25 @@ class _DownloadSuccessOverlayState extends State<DownloadSuccessOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final flashColor = isApple ? context.appleColors.success : Colors.green;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         return Container(
-          decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: _flashAnimation.value),
-            borderRadius: BorderRadius.circular(12),
-          ),
+          decoration: isApple
+              ? ShapeDecoration(
+                  color: flashColor.withValues(alpha: _flashAnimation.value),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusControl,
+                    ),
+                  ),
+                )
+              : BoxDecoration(
+                  color: flashColor.withValues(alpha: _flashAnimation.value),
+                  borderRadius: BorderRadius.circular(12),
+                ),
           child: child,
         );
       },

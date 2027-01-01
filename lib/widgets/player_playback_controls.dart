@@ -8,6 +8,7 @@ import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
+import 'package:spotiflac/utils/int_utils.dart';
 import 'package:spotiflac/utils/playback_seek_preview.dart';
 import 'package:spotiflac/utils/string_utils.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
@@ -58,9 +59,10 @@ class PlayerPlaybackControls extends ConsumerWidget {
     final playPauseSize = compact
         ? (isPlaying ? 44.0 : 40.0)
         : (isPlaying ? 60.0 : 54.0);
-    final timeStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant);
+    final timeStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+      fontFeatures: spotiflac ? const [FontFeature.tabularFigures()] : null,
+    );
     // Time runs left to right in every language: the timeline and the
     // transport keep their order in right-to-left layouts, as Material and
     // Apple's guidelines ask for media controls.
@@ -380,6 +382,16 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
 }
 
 class _QualityBadge extends StatelessWidget {
+  static const _losslessFormats = {
+    'flac',
+    'alac',
+    'wav',
+    'aiff',
+    'ape',
+    'wv',
+    'pcm',
+  };
+
   final PlayerMetadataController metadata;
   final ColorScheme colorScheme;
 
@@ -391,14 +403,31 @@ class _QualityBadge extends StatelessWidget {
     builder: (context, _) => _buildBadge(context),
   );
 
+  String? _losslessTierLabel(BuildContext context) {
+    final meta = metadata.metadata;
+    if (meta == null) return null;
+    final format = (meta['format'] ?? meta['audio_codec'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    if (!_losslessFormats.contains(format)) return null;
+    final bitDepth = readPositiveInt(meta['bit_depth']) ?? 0;
+    final sampleRate = readPositiveInt(meta['sample_rate']) ?? 0;
+    final isHiRes = bitDepth > 16 || sampleRate > 48000;
+    return isHiRes
+        ? context.l10n.audioInfoHiResLossless
+        : context.l10n.audioInfoLossless;
+  }
+
   Widget _buildBadge(BuildContext context) {
     final text = metadata.qualityLabel;
     if (text == null || text.isEmpty) return const SizedBox.shrink();
+    final tier = _losslessTierLabel(context);
     final spotiflac = context.isSpotiFLAC;
     final radius = BorderRadius.circular(20);
     final badge = Container(
       padding: EdgeInsets.symmetric(
-        horizontal: spotiflac ? 8 : 10,
+        horizontal: spotiflac ? 4 : 8,
         vertical: spotiflac ? 2 : 5,
       ),
       decoration: spotiflac
@@ -407,28 +436,49 @@ class _QualityBadge extends StatelessWidget {
               color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
               borderRadius: radius,
             ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppIcon(
-            Icons.graphic_eq,
-            size: spotiflac ? 11 : 14,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          SizedBox(width: spotiflac ? 5 : 6),
-          Flexible(
-            child: Text(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(
+              Icons.graphic_eq,
+              size: spotiflac ? 11 : 14,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            SizedBox(width: spotiflac ? 4 : 5),
+            if (tier != null) ...[
+              Text(
+                tier,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: spotiflac ? 10.5 : 12,
+                  color: colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              Text(
+                ' · ',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: spotiflac ? 10.5 : 12,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            Text(
               text,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: spotiflac ? 10.5 : 12,
                 color: colorScheme.onSurfaceVariant,
                 letterSpacing: 0.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     final label = context.l10n.audioInfoTitle;

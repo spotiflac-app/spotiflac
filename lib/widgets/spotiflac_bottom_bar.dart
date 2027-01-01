@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/mini_player.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
@@ -90,7 +92,7 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 380),
+    duration: const Duration(milliseconds: 500),
     value: widget.collapsed ? 1 : 0,
   );
   late final _collapse = CurvedAnimation(
@@ -104,6 +106,10 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = target;
     } else {
+      final motion = AppMotion.appleSmooth(context);
+      _controller.duration = motion.duration;
+      _collapse.curve = motion.curve;
+      _collapse.reverseCurve = motion.curve;
       _controller.animateTo(target);
     }
   }
@@ -224,7 +230,7 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
         return AnimatedBuilder(
           animation: _collapse,
           builder: (context, _) {
-            final amount = _collapse.value;
+            final amount = _collapse.value.clamp(0.0, 1.0);
             Widget movingIcon({
               required bool leading,
               required Widget surface,
@@ -277,11 +283,18 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
                               opacity: amount == 0 ? 0 : 1,
                               child: destinations[index].icon,
                             ),
-                            onPressed: leading
-                                ? leadingIndex == 0
-                                      ? onHome
-                                      : () => onSelected(leadingIndex)
-                                : onSearch,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              if (leading) {
+                                if (leadingIndex == 0) {
+                                  onHome();
+                                } else {
+                                  onSelected(leadingIndex);
+                                }
+                              } else {
+                                onSearch();
+                              }
+                            },
                           ),
                         ),
                       ],

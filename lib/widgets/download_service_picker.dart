@@ -148,7 +148,6 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final extensions = ref.watch(
       extensionProvider.select((state) => state.extensions),
     );
@@ -186,8 +185,9 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
               ),
               if (context.isSpotiFLAC)
                 Divider(
-                  height: 1,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  height: context.tokens.hairlineOf(context),
+                  thickness: context.tokens.hairlineOf(context),
+                  color: context.appleColors.separator,
                 ),
             ],
 
@@ -195,9 +195,13 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
               child: Text(
                 context.l10n.downloadFrom,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: context.isSpotiFLAC
+                    ? AppleMusicTypography.headline(
+                        context,
+                      ).copyWith(color: context.appleColors.label)
+                    : Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
               ),
             ),
 
@@ -237,9 +241,13 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
                 ),
                 child: Text(
                   context.l10n.downloadSelectQuality,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: context.isSpotiFLAC
+                      ? AppleMusicTypography.headline(
+                          context,
+                        ).copyWith(color: context.appleColors.label)
+                      : Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                 ),
               ),
               if (context.isSpotiFLAC)
@@ -252,12 +260,11 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
                         for (var i = 0; i < qualityRows.length; i++) ...[
                           if (i > 0)
                             Divider(
-                              height: 0.5,
+                              height: context.tokens.hairlineOf(context),
+                              thickness: context.tokens.hairlineOf(context),
                               indent: 52,
                               endIndent: 16,
-                              color: SpotiFLACTheme.metadataDividerColor(
-                                context,
-                              ),
+                              color: context.appleColors.separator,
                             ),
                           qualityRows[i],
                         ],
@@ -344,6 +351,7 @@ class _QualityOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     if (context.isSpotiFLAC) {
+      final apple = context.appleColors;
       return CupertinoButton(
         padding: const EdgeInsets.all(16),
         onPressed: onTap,
@@ -351,11 +359,7 @@ class _QualityOption extends StatelessWidget {
           children: [
             SizedBox(
               width: 24,
-              child: Icon(
-                spotiflacIconFor(icon),
-                color: colorScheme.primary,
-                size: 22,
-              ),
+              child: Icon(spotiflacIconFor(icon), color: apple.label, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -364,17 +368,17 @@ class _QualityOption extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppleMusicTypography.headline(
+                      context,
+                    ).copyWith(color: apple.label),
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: AppleMusicTypography.footnote(
+                        context,
+                      ).copyWith(color: apple.secondaryLabel),
                     ),
                   ],
                 ],
@@ -384,7 +388,7 @@ class _QualityOption extends StatelessWidget {
             Icon(
               CupertinoIcons.right_chevron,
               size: 14,
-              color: colorScheme.onSurfaceVariant,
+              color: apple.tertiaryLabel,
             ),
           ],
         ),
@@ -435,9 +439,8 @@ class _ServiceChip extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final accessibleLabel = isRecommended ? '$label (Recommended)' : label;
     if (context.isSpotiFLAC) {
-      final foreground = isSelected
-          ? colorScheme.primary
-          : colorScheme.onSurface;
+      final apple = context.appleColors;
+      final foreground = isSelected ? apple.accentPrimary : apple.label;
       return Semantics(
         button: true,
         selected: isSelected,
@@ -446,8 +449,8 @@ class _ServiceChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           borderRadius: BorderRadius.circular(24),
           color: isSelected
-              ? colorScheme.primary.withValues(alpha: 0.14)
-              : colorScheme.onSurface.withValues(alpha: 0.05),
+              ? apple.accentPrimary.withValues(alpha: 0.14)
+              : apple.tertiarySystemFill,
           onPressed: onTap,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -457,7 +460,7 @@ class _ServiceChip extends StatelessWidget {
                 const SizedBox(width: 8),
               ],
               if (iconPath != null) ...[
-                ClipRRect(
+                ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(4),
                   child: Image.file(
                     File(iconPath!),
@@ -480,10 +483,9 @@ class _ServiceChip extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppleMusicTypography.subhead(
+                    context,
+                  ).copyWith(color: foreground, fontWeight: FontWeight.w600),
                 ),
               ),
               if (isRecommended) ...[
@@ -640,23 +642,34 @@ class _NoDownloadProviderHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
+      decoration: spotiflac
+          ? ShapeDecoration(
+              color: apple.secondarySystemBackground,
+              shape: context.tokens.superellipseCard,
+            )
+          : BoxDecoration(
+              color: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.45,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             Icons.extension_outlined,
             size: 18,
-            color: colorScheme.onSurfaceVariant,
+            color: spotiflac
+                ? apple.secondaryLabel
+                : colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -665,16 +678,25 @@ class _NoDownloadProviderHint extends StatelessWidget {
               children: [
                 Text(
                   primaryText,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  style: spotiflac
+                      ? AppleMusicTypography.subhead(context).copyWith(
+                          color: apple.label,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   secondaryText,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  style: spotiflac
+                      ? AppleMusicTypography.footnote(
+                          context,
+                        ).copyWith(color: apple.secondaryLabel)
+                      : Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                 ),
               ],
             ),
@@ -725,41 +747,81 @@ class _TrackInfoHeaderState extends State<_TrackInfoHeader> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: widget.coverUrl != null
-                        ? Image.network(
-                            widget.coverUrl!,
-                            width: 56,
-                            height: 56,
-                            cacheWidth:
-                                (56 * MediaQuery.devicePixelRatioOf(context))
-                                    .ceil(),
-                            cacheHeight:
-                                (56 * MediaQuery.devicePixelRatioOf(context))
-                                    .ceil(),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  color: colorScheme.surfaceContainerHighest,
-                                  child: Icon(
-                                    Icons.music_note,
-                                    color: colorScheme.onSurfaceVariant,
+                  if (context.isSpotiFLAC)
+                    ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(8),
+                      child: widget.coverUrl != null
+                          ? Image.network(
+                              widget.coverUrl!,
+                              width: 56,
+                              height: 56,
+                              cacheWidth:
+                                  (56 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              cacheHeight:
+                                  (56 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    color: context
+                                        .appleColors
+                                        .secondarySystemBackground,
+                                    child: Icon(
+                                      Icons.music_note,
+                                      color: context.appleColors.tertiaryLabel,
+                                    ),
                                   ),
-                                ),
-                          )
-                        : Container(
-                            width: 56,
-                            height: 56,
-                            color: colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              Icons.music_note,
-                              color: colorScheme.onSurfaceVariant,
+                            )
+                          : Container(
+                              width: 56,
+                              height: 56,
+                              color:
+                                  context.appleColors.secondarySystemBackground,
+                              child: Icon(
+                                Icons.music_note,
+                                color: context.appleColors.tertiaryLabel,
+                              ),
                             ),
-                          ),
-                  ),
+                    )
+                  else
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: widget.coverUrl != null
+                          ? Image.network(
+                              widget.coverUrl!,
+                              width: 56,
+                              height: 56,
+                              cacheWidth:
+                                  (56 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              cacheHeight:
+                                  (56 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    color: colorScheme.surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.music_note,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                            )
+                          : Container(
+                              width: 56,
+                              height: 56,
+                              color: colorScheme.surfaceContainerHighest,
+                              child: Icon(
+                                Icons.music_note,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                    ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: LayoutBuilder(

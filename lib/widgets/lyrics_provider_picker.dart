@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/lyrics_provider_names.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/app_loading_indicator.dart';
@@ -188,13 +190,19 @@ class _LyricsProviderPickerState extends ConsumerState<LyricsProviderPicker> {
       );
     }
     final colorScheme = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     if (providers.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
         child: Text(
           context.l10n.lyricsPickerNoProviders,
           textAlign: TextAlign.center,
-          style: TextStyle(color: colorScheme.onSurfaceVariant),
+          style: spotiflac
+              ? AppleMusicTypography.subhead(
+                  context,
+                ).copyWith(color: apple.secondaryLabel)
+              : TextStyle(color: colorScheme.onSurfaceVariant),
         ),
       );
     }
@@ -202,9 +210,15 @@ class _LyricsProviderPickerState extends ConsumerState<LyricsProviderPicker> {
       for (final extension in ref.watch(extensionProvider).extensions)
         'extension:${extension.id.toLowerCase()}': extension.displayName,
     };
-    final previewStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant);
+    final previewStyle =
+        (spotiflac
+                ? AppleMusicTypography.footnote(context)
+                : Theme.of(context).textTheme.bodySmall)
+            ?.copyWith(
+              color: spotiflac
+                  ? apple.secondaryLabel
+                  : colorScheme.onSurfaceVariant,
+            );
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.only(bottom: 16),

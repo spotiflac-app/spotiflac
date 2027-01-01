@@ -1,8 +1,12 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
+import 'package:spotiflac/theme/apple_glass.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
 import 'package:spotiflac/widgets/app_icon_button.dart';
+import 'package:spotiflac/widgets/glass_surface.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/app_bar_layout.dart';
 
@@ -61,6 +65,8 @@ class AppSliverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final colorScheme = Theme.of(context).colorScheme;
+    final appleColors = context.appleColors;
+    final isApple = context.isSpotiFLAC;
     final topPadding = normalizedHeaderTopPadding(context);
     // Short landscape windows give the large title less headroom so content
     // starts higher. Portrait phones, even small ones, keep the full header.
@@ -81,8 +87,9 @@ class AppSliverHeader extends StatelessWidget {
       collapsedHeight: kToolbarHeight,
       floating: false,
       pinned: true,
-      backgroundColor: colorScheme.surface,
+      backgroundColor: isApple ? Colors.transparent : colorScheme.surface,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       leadingWidth: showLeading ? kToolbarHeight + edgeInset : null,
       leading: showLeading
@@ -90,13 +97,23 @@ class AppSliverHeader extends StatelessWidget {
               padding: EdgeInsetsDirectional.only(start: edgeInset),
               child:
                   leading ??
-                  (context.isSpotiFLAC
-                      ? AppIconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).backButtonTooltip,
-                          icon: const AppIcon(Icons.chevron_left),
-                          onPressed: () => Navigator.pop(context),
+                  (isApple
+                      ? Center(
+                          widthFactor: 1,
+                          child: GlassSurface.button(
+                            radius: 22,
+                            child: AppIconButton(
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                              icon: const AppIcon.adaptive(Icons.chevron_left),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size.square(44),
+                                foregroundColor: appleColors.label,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ),
                         )
                       // Expressive app bars hold navigation in a tonal circle.
                       : AppIconButton.filledTonal(
@@ -148,12 +165,18 @@ class AppSliverHeader extends StatelessWidget {
                       tokens.headerCollapsedTitleSize) *
                   expandRatio;
 
+          final centeredCollapsed =
+              isApple && showLeading && expandRatio < 0.25;
           final bar = FlexibleSpaceBar(
-            centerTitle: false,
+            centerTitle: centeredCollapsed,
             expandedTitleScale: 1.0,
             titlePadding: EdgeInsetsDirectional.only(
-              start: leftPadding,
-              end: tokens.gapLg,
+              start: centeredCollapsed
+                  ? _leadingClearance + edgeInset
+                  : leftPadding,
+              end: centeredCollapsed
+                  ? _leadingClearance + edgeInset
+                  : tokens.gapLg,
               bottom: tokens.gapLg,
             ),
             title: Semantics(
@@ -166,16 +189,39 @@ class AppSliverHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: fontSize,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: context.isSpotiFLAC
-                      ? -0.7 * expandRatio
+                  height: isApple
+                      ? lerpDouble(1.2941, 1.2059, expandRatio)
                       : null,
-                  color: colorScheme.onSurface,
+                  fontWeight: isApple
+                      ? FontWeight.lerp(
+                          FontWeight.w600,
+                          FontWeight.w700,
+                          expandRatio,
+                        )
+                      : FontWeight.bold,
+                  letterSpacing: isApple ? -0.25 * expandRatio : null,
+                  color: isApple ? appleColors.label : colorScheme.onSurface,
                 ),
               ),
             ),
           );
-          if (context.isSpotiFLAC) return bar;
+          if (isApple) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (expandRatio < 0.85)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: AppleGlass.scrollEdgeFrostDecoration(
+                        context,
+                        top: true,
+                      ),
+                    ),
+                  ),
+                bar,
+              ],
+            );
+          }
           // Collapsed expressive bars sit on a container tone, like a
           // scrolled-under app bar, and fade back to the surface on expand.
           return ColoredBox(

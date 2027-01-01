@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
+import 'package:spotiflac/widgets/app_press_scale.dart';
 
 /// Expressive actions retain caller colors, disabled states and flexible labels.
 class ExpressiveButton extends StatelessWidget {
@@ -29,6 +32,103 @@ class ExpressiveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = this.icon == null ? null : symbolIconWidget(this.icon!);
+    if (context.isSpotiFLAC && style == null) {
+      final apple = context.appleColors;
+      final effectiveStyle = text
+          ? TextButton.styleFrom(
+              foregroundColor: apple.accentPrimary,
+              disabledForegroundColor: apple.tertiaryLabel,
+              minimumSize: const Size(
+                AppTokens.minTouchTargetApple,
+                AppTokens.buttonHeightRegular,
+              ),
+              shape: const StadiumBorder(),
+              splashFactory: NoSplash.splashFactory,
+            )
+          : tonal
+          ? FilledButton.styleFrom(
+              backgroundColor: apple.secondarySystemBackground,
+              foregroundColor: apple.label,
+              disabledBackgroundColor: apple.quaternarySystemFill,
+              disabledForegroundColor: apple.tertiaryLabel,
+              minimumSize: const Size(
+                AppTokens.minTouchTargetApple,
+                AppTokens.buttonHeightRegular,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: const StadiumBorder(),
+              splashFactory: NoSplash.splashFactory,
+            )
+          : outlined
+          ? OutlinedButton.styleFrom(
+              foregroundColor: apple.label,
+              disabledForegroundColor: apple.tertiaryLabel,
+              side: BorderSide(color: apple.separator),
+              minimumSize: const Size(
+                AppTokens.minTouchTargetApple,
+                AppTokens.buttonHeightRegular,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: const StadiumBorder(),
+              splashFactory: NoSplash.splashFactory,
+            )
+          : FilledButton.styleFrom(
+              backgroundColor: apple.accentPrimary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: apple.quaternarySystemFill,
+              disabledForegroundColor: apple.tertiaryLabel,
+              minimumSize: const Size(
+                AppTokens.minTouchTargetApple,
+                AppTokens.buttonHeightRegular,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              shape: const StadiumBorder(),
+              splashFactory: NoSplash.splashFactory,
+            );
+      final button = icon != null
+          ? (text
+                ? TextButton.icon(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    icon: icon,
+                    label: child,
+                  )
+                : outlined
+                ? OutlinedButton.icon(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    icon: icon,
+                    label: child,
+                  )
+                : FilledButton.icon(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    icon: icon,
+                    label: child,
+                  ))
+          : (text
+                ? TextButton(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    child: child,
+                  )
+                : outlined
+                ? OutlinedButton(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    child: child,
+                  )
+                : FilledButton(
+                    onPressed: onPressed,
+                    style: effectiveStyle,
+                    child: child,
+                  ));
+      return AppPressScale(
+        enabled: onPressed != null,
+        haptic: true,
+        child: button,
+      );
+    }
     if (!materialExpressiveEnabled(context)) {
       if (icon != null) {
         // Keep the standard icon spacing and asymmetric padding.

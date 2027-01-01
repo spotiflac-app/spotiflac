@@ -416,10 +416,21 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
                           trailing: durationStr.isNotEmpty
                               ? Text(
                                   durationStr,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
+                                  style: context.isSpotiFLAC
+                                      ? AppleMusicTypography.caption1(
+                                          context,
+                                        ).copyWith(
+                                          color: context
+                                              .appleColors
+                                              .secondaryLabel,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        )
+                                      : TextStyle(
+                                          fontSize: 12,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
                                 )
                               : null,
                         );
@@ -444,10 +455,22 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
                       },
                       icon: const Icon(Icons.call_split),
                       style: FilledButton.styleFrom(
+                        backgroundColor: context.isSpotiFLAC
+                            ? context.appleColors.accentPrimary
+                            : null,
+                        foregroundColor: context.isSpotiFLAC
+                            ? Colors.white
+                            : null,
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: context.isSpotiFLAC
+                            ? RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusControl,
+                                ),
+                              )
+                            : RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                       ),
                       child: Text(sheetContext.l10n.cueSplitButton),
                     ),

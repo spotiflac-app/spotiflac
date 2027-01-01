@@ -7,6 +7,7 @@ import 'package:spotiflac/controllers/player_metadata_controller.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/routes/now_playing_route.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/utils/playback_seek_preview.dart';
 import 'package:spotiflac/widgets/spotiflac_context_menu.dart';
 import 'package:spotiflac/widgets/spotiflac_landscape_player.dart';
@@ -95,9 +96,14 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
             );
     }
 
+    final motionSpec = AppMotion.appleSmooth(context);
     final motion = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 380);
+        : motionSpec.duration;
+    final motionCurve = MediaQuery.disableAnimationsOf(context)
+        ? Curves.linear
+        : motionSpec.curve;
+    final artworkScaleSpec = AppMotion.artworkPlaybackSpec(context);
     final queue = ref.watch(playQueueProvider).value ?? const <MediaItem>[];
     final reportedIndex = ref.watch(
       playbackStateProvider.select((state) => state.value?.queueIndex),
@@ -168,8 +174,8 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
                       excluding: !compact,
                       child: AnimatedSwitcher(
                         duration: motion,
-                        switchInCurve: Curves.easeInOutCubic,
-                        switchOutCurve: Curves.easeInOutCubic,
+                        switchInCurve: motionCurve,
+                        switchOutCurve: motionCurve,
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
@@ -230,10 +236,10 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
                               !insetArtwork ||
                                   ref.watch(playbackPlayingProvider)
                               ? 1
-                              : 0.73,
+                              : AppMotion.artworkPausedScaleFull,
                         ),
-                        duration: motion,
-                        curve: Curves.easeInOutCubic,
+                        duration: artworkScaleSpec.duration,
+                        curve: artworkScaleSpec.curve,
                         builder: (context, scale, child) => Positioned.fromRect(
                           // Both cover layers travel to the actual resting size,
                           // including the smaller cover used while paused.
@@ -290,10 +296,15 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
                                       tag: kNowPlayingArtworkHeroTag,
                                       child: expanded
                                           ? DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                                boxShadow: const [
+                                              decoration: ShapeDecoration(
+                                                shape:
+                                                    RoundedSuperellipseBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            12,
+                                                          ),
+                                                    ),
+                                                shadows: const [
                                                   BoxShadow(
                                                     color: Color(0x40000000),
                                                     blurRadius: 28,
@@ -304,7 +315,7 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
                                               child: PlayerTransitionArtwork(
                                                 artworkKey:
                                                     artworkKeys.expanded,
-                                                child: ClipRRect(
+                                                child: ClipRSuperellipse(
                                                   borderRadius:
                                                       BorderRadius.circular(12),
                                                   child: motionArtwork,
@@ -323,10 +334,10 @@ class SpotiFLACPlayerLayout extends ConsumerWidget {
                                                 child: PlayerTransitionArtwork(
                                                   artworkKey:
                                                       artworkKeys.compact,
-                                                  child: ClipRRect(
+                                                  child: ClipRSuperellipse(
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                          12,
+                                                          8,
                                                         ),
                                                     child: PlayerArtwork(
                                                       artUri: mediaItem.artUri

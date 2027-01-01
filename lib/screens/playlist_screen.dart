@@ -30,6 +30,7 @@ import 'package:spotiflac/widgets/track_detail_actions.dart';
 import 'package:spotiflac/screens/collapsing_header_scroll_mixin.dart';
 import 'package:spotiflac/widgets/error_card.dart';
 import 'package:spotiflac/widgets/downloadable_cover.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/spotiflac_artist_header.dart';
 
@@ -527,25 +528,49 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                         coverUrl: track.coverUrl,
                         baseName: '${track.artistName} - ${track.name}',
                         enabled: !isSelectionMode,
-                        child: CachedCoverImage(
-                          imageUrl: track.coverUrl!,
-                          width: 48,
-                          height: 48,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        child: context.isSpotiFLAC
+                            ? ClipRSuperellipse(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusThumb,
+                                ),
+                                child: CachedCoverImage(
+                                  imageUrl: track.coverUrl!,
+                                  width: 48,
+                                  height: 48,
+                                ),
+                              )
+                            : CachedCoverImage(
+                                imageUrl: track.coverUrl!,
+                                width: 48,
+                                height: 48,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                       )
                     : Container(
                         width: 48,
                         height: 48,
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        decoration: context.isSpotiFLAC
+                            ? ShapeDecoration(
+                                color: context
+                                    .appleColors
+                                    .secondarySystemBackground,
+                                shape: RoundedSuperellipseBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    context.tokens.radiusThumb,
+                                  ),
+                                ),
+                              )
+                            : BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                         child: Icon(
                           Icons.music_note,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.secondaryLabel
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
               ),

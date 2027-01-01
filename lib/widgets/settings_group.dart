@@ -247,18 +247,20 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardColor = settingsGroupColor(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
 
-    final decoration = BoxDecoration(
-      color: cardColor,
-      borderRadius: BorderRadius.circular(
-        context.isSpotiFLAC ? 28 : context.tokens.radiusCard,
-      ),
-      border: context.isSpotiFLAC
-          ? null
-          : Border.all(
+    final Decoration decoration = spotiflac
+        ? ShapeDecoration(
+            color: cardColor,
+            shape: context.tokens.superellipseCard,
+          )
+        : BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+            border: Border.all(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
-    );
+          );
     final child = Material(
       color: Colors.transparent,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
@@ -417,8 +419,12 @@ class SliverSettingsGroup extends StatelessWidget {
         final spotiflac = context.isSpotiFLAC;
         final radius = spotiflac
             ? BorderRadius.vertical(
-                top: first ? const Radius.circular(28) : Radius.zero,
-                bottom: last ? const Radius.circular(28) : Radius.zero,
+                top: first
+                    ? Radius.circular(context.tokens.radiusCard)
+                    : Radius.zero,
+                bottom: last
+                    ? Radius.circular(context.tokens.radiusCard)
+                    : Radius.zero,
               )
             : connectedRowRadius(context, first: first, last: last);
         final row = Material(
@@ -474,8 +480,10 @@ class SettingsItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final showIcon =
-        icon != null && (!context.isSpotiFLAC || showIconInSpotiFLAC);
+    final tokens = context.tokens;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final showIcon = icon != null && (!spotiflac || showIconInSpotiFLAC);
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -485,26 +493,33 @@ class SettingsItem extends StatelessWidget {
           inMutuallyExclusiveGroup: selected != null,
           child: InkWell(
             onTap: onTap,
-            splashColor: colorScheme.primary.withValues(alpha: 0.12),
-            highlightColor: Colors.transparent,
+            splashFactory: spotiflac ? NoSplash.splashFactory : null,
+            splashColor: spotiflac
+                ? Colors.transparent
+                : colorScheme.primary.withValues(alpha: 0.12),
+            highlightColor: spotiflac
+                ? apple.tertiarySystemFill
+                : Colors.transparent,
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: context.tokens.rowPaddingH,
-                vertical: context.tokens.rowPaddingV,
+                horizontal: tokens.rowPaddingH,
+                vertical: tokens.rowPaddingV,
               ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: context.tokens.rowMinHeight,
-                ),
+                constraints: BoxConstraints(minHeight: tokens.rowMinHeight),
                 child: Row(
                   children: [
                     if (showIcon) ...[
                       AppIcon.adaptive(
                         icon!,
-                        color: iconColor ?? colorScheme.onSurfaceVariant,
+                        color:
+                            iconColor ??
+                            (spotiflac
+                                ? apple.label
+                                : colorScheme.onSurfaceVariant),
                         size: 24,
                       ),
-                      SizedBox(width: context.tokens.rowIconGap),
+                      SizedBox(width: tokens.rowIconGap),
                     ],
                     Expanded(
                       child: Column(
@@ -516,7 +531,11 @@ class SettingsItem extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   title,
-                                  style: Theme.of(context).textTheme.bodyLarge,
+                                  style: spotiflac
+                                      ? AppleMusicTypography.body(
+                                          context,
+                                        ).copyWith(color: apple.label)
+                                      : Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ),
                               if (titleTrailing != null) ...[
@@ -529,17 +548,15 @@ class SettingsItem extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               subtitle!,
-                              style:
-                                  (context.isSpotiFLAC
-                                          ? Theme.of(
-                                              context,
-                                            ).textTheme.bodySmall
-                                          : Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium)
-                                      ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
+                              style: spotiflac
+                                  ? AppleMusicTypography.footnote(
+                                      context,
+                                    ).copyWith(color: apple.secondaryLabel)
+                                  : Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                             ),
                           ],
                           if (footer != null) ...[
@@ -555,11 +572,13 @@ class SettingsItem extends StatelessWidget {
                     ] else if (onTap != null) ...[
                       const SizedBox(width: 8),
                       AppIcon(
-                        context.isSpotiFLAC
+                        spotiflac
                             ? CupertinoIcons.forward
                             : Icons.chevron_right,
-                        size: context.tokens.rowChevronSize,
-                        color: colorScheme.onSurfaceVariant,
+                        size: tokens.rowChevronSize,
+                        color: spotiflac
+                            ? apple.tertiaryLabel
+                            : colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ],
@@ -570,13 +589,12 @@ class SettingsItem extends StatelessWidget {
         ),
         if (showDivider && !settingsRowsConnected(context))
           Divider(
-            height: 1,
-            indent: showIcon
-                ? context.tokens.rowIconDividerIndent
-                : context.tokens.rowPaddingH,
-            endIndent: context.tokens.rowPaddingH,
-            color: context.isSpotiFLAC
-                ? colorScheme.outlineVariant
+            height: spotiflac ? tokens.hairlineOf(context) : 1,
+            thickness: spotiflac ? tokens.hairlineOf(context) : null,
+            indent: showIcon ? tokens.rowIconDividerIndent : tokens.rowPaddingH,
+            endIndent: tokens.rowPaddingH,
+            color: spotiflac
+                ? apple.separator
                 : colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
       ],
@@ -610,8 +628,11 @@ class SettingsSwitchItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final isDisabled = !enabled || onChanged == null;
-    final showIcon = icon != null && !context.isSpotiFLAC;
+    final showIcon = icon != null && !spotiflac;
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -622,12 +643,17 @@ class SettingsSwitchItem extends StatelessWidget {
             opacity: isDisabled ? 0.5 : 1.0,
             child: InkWell(
               onTap: isDisabled ? null : () => onChanged!(!value),
-              splashColor: colorScheme.primary.withValues(alpha: 0.12),
-              highlightColor: Colors.transparent,
+              splashFactory: spotiflac ? NoSplash.splashFactory : null,
+              splashColor: spotiflac
+                  ? Colors.transparent
+                  : colorScheme.primary.withValues(alpha: 0.12),
+              highlightColor: spotiflac
+                  ? apple.tertiarySystemFill
+                  : Colors.transparent,
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: context.tokens.rowPaddingH,
-                  vertical: context.tokens.rowPaddingVCompact,
+                  horizontal: tokens.rowPaddingH,
+                  vertical: tokens.rowPaddingVCompact,
                 ),
                 child: Row(
                   children: [
@@ -639,7 +665,7 @@ class SettingsSwitchItem extends StatelessWidget {
                             : colorScheme.onSurfaceVariant,
                         size: 24,
                       ),
-                      SizedBox(width: context.tokens.rowIconGap),
+                      SizedBox(width: tokens.rowIconGap),
                     ],
                     Expanded(
                       child: Column(
@@ -651,12 +677,23 @@ class SettingsSwitchItem extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   title,
-                                  style: Theme.of(context).textTheme.bodyLarge
-                                      ?.copyWith(
-                                        color: isDisabled
-                                            ? colorScheme.outline
-                                            : null,
-                                      ),
+                                  style:
+                                      (spotiflac
+                                              ? AppleMusicTypography.body(
+                                                  context,
+                                                )
+                                              : Theme.of(
+                                                  context,
+                                                ).textTheme.bodyLarge)
+                                          ?.copyWith(
+                                            color: isDisabled
+                                                ? (spotiflac
+                                                      ? apple.tertiaryLabel
+                                                      : colorScheme.outline)
+                                                : (spotiflac
+                                                      ? apple.label
+                                                      : null),
+                                          ),
                                 ),
                               ),
                               if (titleTrailing != null) ...[
@@ -669,12 +706,24 @@ class SettingsSwitchItem extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               subtitle!,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: isDisabled
-                                        ? colorScheme.outline
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
+                              style:
+                                  (spotiflac
+                                          ? AppleMusicTypography.footnote(
+                                              context,
+                                            )
+                                          : Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium)
+                                      ?.copyWith(
+                                        color: isDisabled
+                                            ? (spotiflac
+                                                  ? apple.tertiaryLabel
+                                                  : colorScheme.outline)
+                                            : (spotiflac
+                                                  ? apple.secondaryLabel
+                                                  : colorScheme
+                                                        .onSurfaceVariant),
+                                      ),
                             ),
                           ],
                         ],
@@ -693,13 +742,12 @@ class SettingsSwitchItem extends StatelessWidget {
         ),
         if (showDivider && !settingsRowsConnected(context))
           Divider(
-            height: 1,
-            indent: showIcon
-                ? context.tokens.rowIconDividerIndent
-                : context.tokens.rowPaddingH,
-            endIndent: context.tokens.rowPaddingH,
-            color: context.isSpotiFLAC
-                ? colorScheme.outlineVariant
+            height: spotiflac ? tokens.hairlineOf(context) : 1,
+            thickness: spotiflac ? tokens.hairlineOf(context) : null,
+            indent: showIcon ? tokens.rowIconDividerIndent : tokens.rowPaddingH,
+            endIndent: tokens.rowPaddingH,
+            color: spotiflac
+                ? apple.separator
                 : colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
       ],
@@ -715,18 +763,18 @@ class SettingsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final label = Text(
       title,
-      style:
-          (context.isSpotiFLAC
-                  ? Theme.of(context).textTheme.bodyLarge
-                  : Theme.of(context).textTheme.titleSmall)
-              ?.copyWith(
-                color: context.isSpotiFLAC
-                    ? Theme.of(context).colorScheme.onSurfaceVariant
-                    : Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
+      style: spotiflac
+          ? AppleMusicTypography.footnote(
+              context,
+            ).copyWith(color: apple.secondaryLabel, fontWeight: FontWeight.w600)
+          : Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
     );
     // Aligned with the row content of the groups below at any width.
     final content = LayoutBuilder(
@@ -777,16 +825,20 @@ class SettingsChoiceChip extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final borderRadius = BorderRadius.circular(tokens.radiusCover);
 
     // One solid tier above a settings group in light, dark and AMOLED.
-    final unselectedColor = context.isSpotiFLAC
+    final unselectedColor = spotiflac
         ? Colors.transparent
         : colorScheme.surfaceContainerHigh;
-    final foreground = context.isSpotiFLAC && isSelected
-        ? colorScheme.primary
+    final foreground = spotiflac && isSelected
+        ? apple.accentPrimary
         : isSelected
         ? colorScheme.onPrimaryContainer
+        : spotiflac
+        ? apple.secondaryLabel
         : colorScheme.onSurfaceVariant;
 
     final labelText = Text(
@@ -794,14 +846,16 @@ class SettingsChoiceChip extends StatelessWidget {
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-        // Like an iOS segment, the filled chip marks the choice; accent text
-        // on SpotiFLAC's grey fill falls below readable contrast.
-        color: context.isSpotiFLAC && isSelected
-            ? colorScheme.onSurface
-            : foreground,
-      ),
+      style:
+          (spotiflac
+                  ? AppleMusicTypography.subhead(context)
+                  : theme.textTheme.bodyMedium)
+              ?.copyWith(
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                // Like an iOS segment, the filled chip marks the choice; accent text
+                // on SpotiFLAC's grey fill falls below readable contrast.
+                color: spotiflac && isSelected ? apple.label : foreground,
+              ),
     );
 
     final Widget content;
@@ -829,18 +883,22 @@ class SettingsChoiceChip extends StatelessWidget {
 
     final chip = Material(
       color: isSelected
-          ? (context.isSpotiFLAC
-                ? colorScheme.surfaceContainerHighest
+          ? (spotiflac
+                ? apple.tertiarySystemFill
                 : colorScheme.primaryContainer)
           : unselectedColor,
-      borderRadius: borderRadius,
+      shape: spotiflac ? tokens.superellipseCard : null,
+      borderRadius: spotiflac ? null : borderRadius,
       child: Semantics(
         button: true,
         selected: isSelected,
         inMutuallyExclusiveGroup: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: borderRadius,
+          customBorder: spotiflac ? tokens.superellipseCard : null,
+          borderRadius: spotiflac ? null : borderRadius,
+          splashFactory: spotiflac ? NoSplash.splashFactory : null,
+          highlightColor: spotiflac ? apple.tertiarySystemFill : null,
           child: ConstrainedBox(
             // Keeps every chip a comfortable tap target regardless of layout.
             constraints: BoxConstraints(minHeight: tokens.minTouchTarget),
@@ -1024,29 +1082,30 @@ class SettingsInfoCard extends StatelessWidget {
     // Material uses the solid container with its paired on-color, so the
     // text keeps its contrast; SpotiFLAC keeps its softer fills.
     final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final (background, foreground) = switch (tone) {
       SettingsInfoTone.neutral => (
         spotiflac
             ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
             : colorScheme.surfaceContainerHigh,
-        colorScheme.onSurfaceVariant,
+        spotiflac ? apple.secondaryLabel : colorScheme.onSurfaceVariant,
       ),
       SettingsInfoTone.warning => (
         spotiflac
             ? colorScheme.tertiaryContainer.withValues(alpha: 0.5)
             : colorScheme.tertiaryContainer,
-        colorScheme.onTertiaryContainer,
+        spotiflac ? apple.secondaryLabel : colorScheme.onTertiaryContainer,
       ),
       SettingsInfoTone.error => (
         spotiflac
             ? colorScheme.errorContainer.withValues(alpha: 0.6)
             : colorScheme.errorContainer,
-        colorScheme.onErrorContainer,
+        spotiflac ? apple.destructive : colorScheme.onErrorContainer,
       ),
     };
 
     final useGlass = glass && spotiflac;
-    final textColor = useGlass ? colorScheme.onSurface : foreground;
+    final textColor = useGlass ? apple.label : foreground;
     final content = Padding(
       padding: EdgeInsets.all(tokens.gapLg),
       child: Row(
@@ -1056,7 +1115,11 @@ class SettingsInfoCard extends StatelessWidget {
             AppIcon(
               useGlass ? spotiflacIconFor(icon!) : icon,
               size: 20,
-              color: useGlass ? colorScheme.primary : foreground,
+              color: useGlass
+                  ? apple.accentPrimary
+                  : (spotiflac && tone == SettingsInfoTone.error
+                        ? apple.destructive
+                        : foreground),
             ),
             SizedBox(width: tokens.gapMd),
           ],
@@ -1068,16 +1131,24 @@ class SettingsInfoCard extends StatelessWidget {
                 if (title != null) ...[
                   Text(
                     title!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: textColor,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style:
+                        (spotiflac
+                                ? AppleMusicTypography.subhead(context)
+                                : theme.textTheme.bodyMedium)
+                            ?.copyWith(
+                              color: spotiflac ? apple.label : textColor,
+                              fontWeight: FontWeight.w600,
+                            ),
                   ),
                   SizedBox(height: tokens.gapXs),
                 ],
                 Text(
                   message,
-                  style: theme.textTheme.bodySmall?.copyWith(color: textColor),
+                  style:
+                      (spotiflac
+                              ? AppleMusicTypography.footnote(context)
+                              : theme.textTheme.bodySmall)
+                          ?.copyWith(color: textColor),
                 ),
                 if (action != null) ...[
                   SizedBox(height: tokens.gapSm),

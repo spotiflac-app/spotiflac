@@ -12,6 +12,8 @@ import 'package:spotiflac/screens/local_album_screen.dart';
 import 'package:spotiflac/services/album_completeness.dart';
 import 'package:spotiflac/services/downloaded_embedded_cover_resolver.dart';
 import 'package:spotiflac/services/library_database.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
@@ -275,6 +277,9 @@ class _SpotiFLACLibraryScreenState
 
   Widget _buildCompletenessBadge(AlbumCompleteness completeness) {
     final colors = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
     final expected = completeness.expected;
     final label = completeness.status == 'unknown'
         ? context.l10n.libraryAlbumCompletenessUnknown
@@ -289,17 +294,28 @@ class _SpotiFLACLibraryScreenState
       message: label,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: spotiflac
+            ? ShapeDecoration(
+                color: apple.secondarySystemBackground,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusCover),
+                ),
+              )
+            : BoxDecoration(
+                color: colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(12),
+              ),
         child: Text(
           completeness.badge,
-          style: TextStyle(
-            color: colors.onSurface,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
+          style:
+              (spotiflac
+                      ? AppleMusicTypography.caption1(context)
+                      : const TextStyle(fontSize: 12))
+                  .copyWith(
+                    color: spotiflac ? apple.label : colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
         ),
       ),
     );
@@ -453,24 +469,44 @@ class _SpotiFLACLibraryScreenState
                         type: MaterialType.transparency,
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
-                          minVerticalPadding: 12,
+                          minVerticalPadding: context.isSpotiFLAC ? 10 : 12,
                           leading: Icon(
                             category.$1,
-                            color: colors.primary,
-                            size: 28,
+                            color: context.isSpotiFLAC
+                                ? context.appleColors.label
+                                : colors.primary,
+                            size: context.isSpotiFLAC ? 22 : 28,
                           ),
                           title: Text(
                             category.$2,
-                            style: const TextStyle(fontSize: 22),
+                            style: context.isSpotiFLAC
+                                ? AppleMusicTypography.title3(context).copyWith(
+                                    color: context.appleColors.label,
+                                    fontWeight: FontWeight.w500,
+                                  )
+                                : const TextStyle(fontSize: 22),
                           ),
                           trailing: Icon(
                             Icons.chevron_right,
-                            color: colors.onSurfaceVariant,
+                            color: context.isSpotiFLAC
+                                ? context.appleColors.tertiaryLabel
+                                : colors.onSurfaceVariant,
                           ),
                           onTap: category.$3,
                         ),
                       ),
-                      const Divider(height: 1, indent: 48),
+                      Divider(
+                        height: context.isSpotiFLAC
+                            ? context.tokens.hairlineOf(context)
+                            : 1,
+                        thickness: context.isSpotiFLAC
+                            ? context.tokens.hairlineOf(context)
+                            : null,
+                        indent: 48,
+                        color: context.isSpotiFLAC
+                            ? context.appleColors.separator
+                            : null,
+                      ),
                     ],
                   ],
                 ),
@@ -506,8 +542,13 @@ class _SpotiFLACLibraryScreenState
                       _query.isEmpty
                           ? context.l10n.libraryRecentlyAdded
                           : context.l10n.searchAlbums,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: context.isSpotiFLAC
+                          ? AppleMusicTypography.title2(
+                              context,
+                            ).copyWith(color: context.appleColors.label)
+                          : Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                     ),
                   ),
                 ),
@@ -549,18 +590,48 @@ class _SpotiFLACLibraryScreenState
                                 child: _LibraryBrowseArtwork(entry: entry),
                               ),
                             ),
-                            title: Text(entry.artist),
+                            title: Text(
+                              entry.artist,
+                              style: context.isSpotiFLAC
+                                  ? AppleMusicTypography.body(
+                                      context,
+                                    ).copyWith(color: context.appleColors.label)
+                                  : null,
+                            ),
                             subtitle: Text(
                               context.l10n.queueTrackCount(entry.trackCount),
+                              style: context.isSpotiFLAC
+                                  ? AppleMusicTypography.footnote(
+                                      context,
+                                    ).copyWith(
+                                      color: context.appleColors.secondaryLabel,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    )
+                                  : null,
                             ),
-                            trailing: const Icon(Icons.chevron_right),
+                            trailing: Icon(
+                              Icons.chevron_right,
+                              color: context.isSpotiFLAC
+                                  ? context.appleColors.tertiaryLabel
+                                  : null,
+                            ),
                             onTap: open,
                           ),
                         ),
                         Divider(
-                          height: 1,
+                          height: context.isSpotiFLAC
+                              ? context.tokens.hairlineOf(context)
+                              : 1,
+                          thickness: context.isSpotiFLAC
+                              ? context.tokens.hairlineOf(context)
+                              : null,
                           indent: 96 + listInset,
                           endIndent: 24 + listInset,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.separator
+                              : null,
                         ),
                       ],
                     );
@@ -571,13 +642,21 @@ class _SpotiFLACLibraryScreenState
                   padding: EdgeInsets.symmetric(horizontal: 24 + listInset),
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) {
+                      final largeText =
+                          MediaQuery.textScalerOf(context).scale(16) >= 26;
                       // ~160dp covers: two on phones, more columns rather
-                      // than giant covers on tablets.
-                      final columns = (constraints.crossAxisExtent / 160)
-                          .floor()
-                          .clamp(2, 8);
+                      // than giant covers on tablets, collapsing to 1 at
+                      // large accessibility scales on narrow phones.
+                      final columns =
+                          largeText && constraints.crossAxisExtent < 480
+                          ? 1
+                          : (constraints.crossAxisExtent / 160).floor().clamp(
+                              2,
+                              8,
+                            );
                       final width =
-                          (constraints.crossAxisExtent - 20 * (columns - 1)) /
+                          (constraints.crossAxisExtent -
+                              (columns > 1 ? 20 * (columns - 1) : 0)) /
                           columns;
                       final textHeight =
                           MediaQuery.textScalerOf(context).scale(16) * 3.2 + 24;
@@ -669,6 +748,9 @@ class _SpotiFLACLibraryScreenState
   }
 
   Widget _buildAlbumTile(LibraryBrowseEntry entry, ColorScheme colors) {
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -682,10 +764,16 @@ class _SpotiFLACLibraryScreenState
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: _LibraryBrowseArtwork(entry: entry),
-                  ),
+                  if (spotiflac)
+                    ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(tokens.radiusCover),
+                      child: _LibraryBrowseArtwork(entry: entry),
+                    )
+                  else
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: _LibraryBrowseArtwork(entry: entry),
+                    ),
                   if (entry.completeness != null)
                     PositionedDirectional(
                       end: 8,
@@ -704,13 +792,21 @@ class _SpotiFLACLibraryScreenState
               entry.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16),
+              style: spotiflac
+                  ? AppleMusicTypography.subhead(
+                      context,
+                    ).copyWith(color: apple.label, fontWeight: FontWeight.w500)
+                  : const TextStyle(fontSize: 16),
             ),
             Text(
               entry.artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+              style: spotiflac
+                  ? AppleMusicTypography.footnote(
+                      context,
+                    ).copyWith(color: apple.secondaryLabel)
+                  : TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
             ),
           ],
         ),

@@ -226,7 +226,7 @@ class _FactGroup extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Material(
         color: SpotiFLACTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        shape: context.tokens.superellipseCard,
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
@@ -249,7 +249,9 @@ class _FactRow extends StatelessWidget {
     // SpotiFLAC rows line up with the section header, as in iOS inset lists.
     final inset = spotiflac ? 16.0 : tokens.rowPaddingH;
     final valueStyle =
-        (spotiflac ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium)
+        (spotiflac
+                ? AppleMusicTypography.body(context)
+                : theme.textTheme.bodyMedium)
             ?.copyWith(
               color: fact.emphasis ? colors.primary : colors.onSurfaceVariant,
               fontWeight: fact.emphasis ? FontWeight.w600 : null,
@@ -292,7 +294,8 @@ class _FactRow extends StatelessWidget {
           ),
           if (!last && !settingsRowsConnected(context))
             Divider(
-              height: 1,
+              height: spotiflac ? tokens.hairlineOf(context) : 1,
+              thickness: spotiflac ? tokens.hairlineOf(context) : null,
               indent: inset,
               endIndent: spotiflac ? 0 : inset,
               color: spotiflac

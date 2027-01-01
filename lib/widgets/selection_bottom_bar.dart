@@ -261,23 +261,22 @@ class SelectionBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final colorScheme = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
 
     final header = LayoutBuilder(
       builder: (context, constraints) => Row(
         children: [
-          if (context.isSpotiFLAC)
+          if (spotiflac)
             Tooltip(
               message: MaterialLocalizations.of(context).closeButtonTooltip,
               child: CupertinoButton(
-                color: SpotiFLACTheme.controlFill(context),
-                borderRadius: BorderRadius.circular(28),
-                padding: const EdgeInsets.all(12),
+                color: apple.tertiarySystemFill,
+                borderRadius: BorderRadius.circular(22),
+                padding: EdgeInsets.zero,
+                minimumSize: const Size.square(44),
                 onPressed: onClose,
-                child: Icon(
-                  CupertinoIcons.xmark,
-                  color: colorScheme.onSurface,
-                  size: 24,
-                ),
+                child: Icon(CupertinoIcons.xmark, color: apple.label, size: 20),
               ),
             )
           else
@@ -296,9 +295,13 @@ class SelectionBottomBar extends StatelessWidget {
               children: [
                 Text(
                   context.l10n.selectionSelected(selectedCount),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: spotiflac
+                      ? AppleMusicTypography.headline(
+                          context,
+                        ).copyWith(color: apple.label)
+                      : Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                 ),
                 // The tap hint describes touch selection; desktop rows select
                 // with the pointer and modifiers, and the toolbar stays short.
@@ -308,9 +311,13 @@ class SelectionBottomBar extends StatelessWidget {
                         ? allSelectedLabel ?? context.l10n.selectionAllSelected
                         : tapToSelectLabel ??
                               context.l10n.downloadedAlbumTapToSelect,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    style: spotiflac
+                        ? AppleMusicTypography.footnote(
+                            context,
+                          ).copyWith(color: apple.secondaryLabel)
+                        : Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                   ),
               ],
             ),
@@ -318,16 +325,18 @@ class SelectionBottomBar extends StatelessWidget {
 
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.4),
-            child: context.isSpotiFLAC
+            child: spotiflac
                 ? CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(44, 44),
                     onPressed: onToggleSelectAll,
                     child: Text(
                       allSelected
                           ? context.l10n.actionDeselect
                           : context.l10n.actionSelectAll,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.primary,
+                      style: AppleMusicTypography.subhead(context).copyWith(
+                        color: apple.accentPrimary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   )

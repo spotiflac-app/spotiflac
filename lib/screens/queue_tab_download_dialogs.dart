@@ -53,52 +53,69 @@ extension _QueueTabDownloadDialogs on _QueueTabState {
               : context.l10n.updateDownloadFailed);
     final action = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AppAlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                item.track.name,
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 10),
-              SelectableText(
-                message,
-                style: Theme.of(ctx).textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          AppDialogAction(
-            isDestructive: true,
-            onPressed: () => Navigator.of(ctx).pop('remove'),
-            style: TextButton.styleFrom(foregroundColor: colorScheme.error),
-            child: Text(context.l10n.dialogRemove),
-          ),
-          AppDialogAction(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(context.l10n.dialogCancel),
-          ),
-          if (isFolderAccessLost)
-            AppDialogAction(
-              filled: true,
-              onPressed: () => Navigator.of(ctx).pop('reselect'),
-              child: Text(context.l10n.downloadFolderReselect),
-            )
-          else
-            AppDialogAction(
-              filled: true,
-              onPressed: () => Navigator.of(ctx).pop('retry'),
-              child: Text(context.l10n.dialogRetry),
+      builder: (ctx) {
+        final isApple = ctx.isSpotiFLAC;
+        final apple = ctx.appleColors;
+        return AppAlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  item.track.name,
+                  style: isApple
+                      ? AppleMusicTypography.subhead(ctx).copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: apple.label,
+                        )
+                      : Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                ),
+                const SizedBox(height: 10),
+                SelectableText(
+                  message,
+                  style: isApple
+                      ? AppleMusicTypography.subhead(
+                          ctx,
+                        ).copyWith(color: apple.secondaryLabel)
+                      : Theme.of(ctx).textTheme.bodyMedium,
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+          actions: [
+            AppDialogAction(
+              isDestructive: true,
+              onPressed: () => Navigator.of(ctx).pop('remove'),
+              style: TextButton.styleFrom(
+                foregroundColor: isApple
+                    ? apple.destructive
+                    : colorScheme.error,
+              ),
+              child: Text(context.l10n.dialogRemove),
+            ),
+            AppDialogAction(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(context.l10n.dialogCancel),
+            ),
+            if (isFolderAccessLost)
+              AppDialogAction(
+                filled: true,
+                onPressed: () => Navigator.of(ctx).pop('reselect'),
+                child: Text(context.l10n.downloadFolderReselect),
+              )
+            else
+              AppDialogAction(
+                filled: true,
+                onPressed: () => Navigator.of(ctx).pop('retry'),
+                child: Text(context.l10n.dialogRetry),
+              ),
+          ],
+        );
+      },
     );
     if (!mounted) return;
     if (action == 'retry') {

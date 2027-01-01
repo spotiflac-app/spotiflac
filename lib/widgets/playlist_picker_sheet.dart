@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/models/track.dart';
 import 'package:spotiflac/providers/library_collections_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/logger.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
@@ -191,16 +192,18 @@ class _PlaylistPickerSheetContentState
                   children: [
                     Text(
                       context.l10n.collectionAddToPlaylist,
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: AppleMusicTypography.title3(
+                        context,
+                      ).copyWith(color: context.appleColors.label),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      style: AppleMusicTypography.subhead(
+                        context,
+                      ).copyWith(color: context.appleColors.secondaryLabel),
                     ),
                   ],
                 ),
@@ -212,13 +215,20 @@ class _PlaylistPickerSheetContentState
               title: Text(context.l10n.collectionAddToPlaylist),
               subtitle: Text(subtitle),
             ),
-          if (context.isSpotiFLAC) const Divider(height: 1),
+          if (context.isSpotiFLAC)
+            Divider(
+              height: context.tokens.hairlineOf(context),
+              thickness: context.tokens.hairlineOf(context),
+              color: context.appleColors.separator,
+            ),
           _PlaylistPickerRow(
             leading: Icon(
               context.isSpotiFLAC
                   ? CupertinoIcons.add_circled
                   : Icons.add_circle_outline,
-              color: Theme.of(context).colorScheme.primary,
+              color: context.isSpotiFLAC
+                  ? context.appleColors.accentPrimary
+                  : Theme.of(context).colorScheme.primary,
             ),
             title: Text(context.l10n.collectionCreatePlaylist),
             enabled: !_isSubmitting,
@@ -475,7 +485,8 @@ class _PlaylistPickerRow extends StatelessWidget {
         onTap: onTap,
       );
     }
-    final theme = Theme.of(context);
+    final apple = context.appleColors;
+    final tokens = context.tokens;
     return Semantics(
       selected: selected,
       child: Column(
@@ -495,15 +506,17 @@ class _PlaylistPickerRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DefaultTextStyle(
-                          style: theme.textTheme.bodyLarge!,
+                          style: AppleMusicTypography.body(
+                            context,
+                          ).copyWith(color: apple.label),
                           child: title,
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 3),
                           DefaultTextStyle(
-                            style: theme.textTheme.bodyMedium!.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            style: AppleMusicTypography.footnote(
+                              context,
+                            ).copyWith(color: apple.secondaryLabel),
                             child: subtitle!,
                           ),
                         ],
@@ -518,15 +531,21 @@ class _PlaylistPickerRow extends StatelessWidget {
                           : CupertinoIcons.circle,
                       size: 24,
                       color: selected!
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
+                          ? apple.accentPrimary
+                          : apple.tertiaryLabel,
                     ),
                   ],
                 ],
               ),
             ),
           ),
-          const Divider(height: 0.5, thickness: 0.5, indent: 20, endIndent: 20),
+          Divider(
+            height: tokens.hairlineOf(context),
+            thickness: tokens.hairlineOf(context),
+            indent: 20,
+            endIndent: 20,
+            color: apple.separator,
+          ),
         ],
       ),
     );
@@ -553,10 +572,16 @@ class _PlaylistPickerThumbnail extends StatelessWidget {
       height: size,
       child: Stack(
         children: [
-          ClipRRect(
-            borderRadius: borderRadius,
-            child: _buildCoverImage(context, colorScheme, size),
-          ),
+          if (context.isSpotiFLAC)
+            ClipRSuperellipse(
+              borderRadius: borderRadius,
+              child: _buildCoverImage(context, colorScheme, size),
+            )
+          else
+            ClipRRect(
+              borderRadius: borderRadius,
+              child: _buildCoverImage(context, colorScheme, size),
+            ),
           if (isSelected) ...[
             Positioned.fill(
               child: Container(

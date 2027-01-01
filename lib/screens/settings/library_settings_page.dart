@@ -15,6 +15,8 @@ import 'package:spotiflac/providers/download_history_provider.dart';
 import 'package:spotiflac/providers/local_library_provider.dart';
 import 'package:spotiflac/services/library_database.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
 import 'package:spotiflac/widgets/duplicate_review_sheet.dart';
@@ -776,12 +778,23 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colorScheme.tertiaryContainer.withValues(
-                        alpha: 0.6,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration: context.isSpotiFLAC
+                        ? ShapeDecoration(
+                            color: context
+                                .appleColors
+                                .secondarySystemGroupedBackground,
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusControl,
+                              ),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: colorScheme.tertiaryContainer.withValues(
+                              alpha: 0.6,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                     child: Row(
                       children: [
                         AppIcon(

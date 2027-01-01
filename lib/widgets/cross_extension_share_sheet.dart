@@ -10,6 +10,8 @@ import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/services/cross_extension_share_service.dart';
 import 'package:spotiflac/services/share_intent_service.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 
 class CrossExtensionShareSheet extends ConsumerStatefulWidget {
   final String name;
@@ -150,15 +152,26 @@ class _CrossExtensionShareTile extends StatelessWidget {
     final url = result.url;
     final hasUrl = result.found && url != null && url.isNotEmpty;
 
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final tile = AppSheetOption(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
       leading: Container(
         width: 44,
         height: 44,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: isApple
+            ? ShapeDecoration(
+                color: apple.secondarySystemBackground,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(
+                    context.tokens.radiusControl,
+                  ),
+                ),
+              )
+            : BoxDecoration(
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
         clipBehavior: Clip.antiAlias,
         child: _buildIcon(context, colorScheme),
       ),
@@ -166,7 +179,11 @@ class _CrossExtensionShareTile extends StatelessWidget {
         result.displayName,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+        style: isApple
+            ? AppleMusicTypography.subhead(
+                context,
+              ).copyWith(fontWeight: FontWeight.w600, color: apple.label)
+            : textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         hasUrl
@@ -174,9 +191,13 @@ class _CrossExtensionShareTile extends StatelessWidget {
             : context.l10n.shareSheetNotFound,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-        ),
+        style: isApple
+            ? AppleMusicTypography.footnote(
+                context,
+              ).copyWith(color: apple.secondaryLabel)
+            : textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
       ),
       trailing: hasUrl
           ? AppIconButton(

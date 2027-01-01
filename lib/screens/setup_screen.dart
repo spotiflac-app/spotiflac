@@ -8,7 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:spotiflac/theme/app_motion.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_alert_dialog.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/app_content_card.dart';
@@ -806,11 +808,19 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
                     Center(
                       child: Text(
                         '${_currentStep + 1}/$_totalSteps',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style: context.isSpotiFLAC
+                            ? AppleMusicTypography.caption1(context).copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: context.appleColors.secondaryLabel,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              )
+                            : TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                       ),
                     ),
                   ],

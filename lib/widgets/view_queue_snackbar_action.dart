@@ -7,12 +7,12 @@ SnackBarAction buildViewQueueSnackBarAction(BuildContext context) {
   return SnackBarAction(
     label: context.l10n.snackbarViewQueue,
     onPressed: () {
-      ShellNavigationService.requestTab(ShellTab.library);
+      ShellNavigationService.requestDownloads(segment: 1);
     },
   );
 }
 
-/// Shared "Added to queue" snackbar with a View action jumping to Library.
+/// Shared "Added to queue" snackbar with a View action jumping to Downloads.
 void showAddedToQueueSnackBar(BuildContext context, String trackName) {
   if (!context.mounted) return;
   showAppSnackBar(

@@ -188,9 +188,15 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
                 ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: context.isSpotiFLAC
+                      ? RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(
+                            context.tokens.radiusControl,
+                          ),
+                        )
+                      : RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                 ),
               ),
             ),
@@ -279,11 +285,41 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
   }) {
     final details = _coverDetails[path];
     final loadingDetails = _coverDetailLoads.contains(path);
+    final isApple = context.isSpotiFLAC;
+    final coverChild = Image.file(
+      File(path),
+      height: 160,
+      width: 160,
+      fit: BoxFit.cover,
+      cacheWidth: (160 * MediaQuery.devicePixelRatioOf(context)).round(),
+      cacheHeight: (160 * MediaQuery.devicePixelRatioOf(context)).round(),
+      filterQuality: FilterQuality.low,
+      errorBuilder: (_, _, _) => Container(
+        width: 160,
+        height: 160,
+        decoration: isApple
+            ? ShapeDecoration(
+                color: cs.surfaceContainerHighest,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(
+                    context.tokens.radiusCard,
+                  ),
+                ),
+              )
+            : BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+        child: Icon(Icons.broken_image, color: cs.onSurfaceVariant, size: 32),
+      ),
+    );
     return Column(
       children: [
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(
+              isApple ? context.tokens.radiusCard : 12,
+            ),
             boxShadow: [
               BoxShadow(
                 color: cs.shadow.withValues(alpha: 0.15),
@@ -292,33 +328,17 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              File(path),
-              height: 160,
-              width: 160,
-              fit: BoxFit.cover,
-              cacheWidth: (160 * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-              cacheHeight: (160 * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-              filterQuality: FilterQuality.low,
-              errorBuilder: (_, _, _) => Container(
-                width: 160,
-                height: 160,
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
+          child: isApple
+              ? ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(
+                    context.tokens.radiusCard,
+                  ),
+                  child: coverChild,
+                )
+              : ClipRRect(
                   borderRadius: BorderRadius.circular(12),
+                  child: coverChild,
                 ),
-                child: Icon(
-                  Icons.broken_image,
-                  color: cs.onSurfaceVariant,
-                  size: 32,
-                ),
-              ),
-            ),
-          ),
         ),
         const SizedBox(height: 8),
         Text(

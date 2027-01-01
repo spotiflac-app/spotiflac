@@ -575,15 +575,27 @@ class _LibraryTracksFolderScreenState
             icon: const Icon(Icons.remove_circle_outline),
             style: FilledButton.styleFrom(
               backgroundColor: selectedCount > 0
-                  ? colorScheme.error
-                  : colorScheme.surfaceContainerHighest,
+                  ? (context.isSpotiFLAC
+                        ? context.appleColors.destructive
+                        : colorScheme.error)
+                  : (context.isSpotiFLAC
+                        ? context.appleColors.tertiarySystemFill
+                        : colorScheme.surfaceContainerHighest),
               foregroundColor: selectedCount > 0
-                  ? colorScheme.onError
-                  : colorScheme.onSurfaceVariant,
+                  ? (context.isSpotiFLAC ? Colors.white : colorScheme.onError)
+                  : (context.isSpotiFLAC
+                        ? context.appleColors.secondaryLabel
+                        : colorScheme.onSurfaceVariant),
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: context.isSpotiFLAC
+                  ? RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(
+                        context.tokens.radiusControl,
+                      ),
+                    )
+                  : RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
             ),
             child: Text(
               selectedCount > 0
@@ -1136,12 +1148,19 @@ class _CollectionTrackTile extends ConsumerWidget {
         child: Builder(
           builder: (context) {
             final size = context.tokens.coverCompact;
-            final cover = ClipRRect(
-              borderRadius: context.tokens.borderRadiusThumb,
-              child: effectiveCoverUrl != null && effectiveCoverUrl.isNotEmpty
-                  ? _buildTrackCover(context, effectiveCoverUrl, size)
-                  : TrackCoverPlaceholder(size: size),
-            );
+            final child =
+                effectiveCoverUrl != null && effectiveCoverUrl.isNotEmpty
+                ? _buildTrackCover(context, effectiveCoverUrl, size)
+                : TrackCoverPlaceholder(size: size);
+            final cover = context.isSpotiFLAC
+                ? ClipRSuperellipse(
+                    borderRadius: context.tokens.borderRadiusThumb,
+                    child: child,
+                  )
+                : ClipRRect(
+                    borderRadius: context.tokens.borderRadiusThumb,
+                    child: child,
+                  );
             return heroTag != null ? Hero(tag: heroTag, child: cover) : cover;
           },
         ),

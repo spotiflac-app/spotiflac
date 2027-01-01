@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:spotiflac/theme/app_motion.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_icon_button.dart';
@@ -55,13 +56,21 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
       return MaterialExpressiveScope(child: _ExpressiveMenuAnchor<T>(this));
     }
     final colorScheme = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
+    final hasAnyLeading = items.any((item) => item.leading != null);
     return PopupMenuButton<T>(
       icon: icon,
       tooltip: tooltip,
       offset: offset,
-      shape: context.isSpotiFLAC
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+      constraints: spotiflac
+          ? const BoxConstraints(minWidth: 250, maxWidth: 270)
           : null,
+      color: spotiflac ? apple.secondarySystemGroupedBackground : null,
+      elevation: spotiflac ? 6 : null,
+      shadowColor: spotiflac ? Colors.black.withValues(alpha: 0.22) : null,
+      shape: spotiflac ? tokens.superellipseMenu : null,
       popUpAnimationStyle: AppMotion.surfaceEntrance(context),
       onSelected: onSelected,
       itemBuilder: (context) => [
@@ -75,28 +84,48 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
                     data: IconThemeData(
                       size: 20,
                       color: item.destructive
-                          ? colorScheme.error
+                          ? (spotiflac ? apple.destructive : colorScheme.error)
                           : item.selected == true
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
+                          ? (spotiflac
+                                ? apple.accentPrimary
+                                : colorScheme.primary)
+                          : (spotiflac
+                                ? apple.label
+                                : colorScheme.onSurfaceVariant),
                     ),
                     child: item.leading!,
                   ),
                   const SizedBox(width: 12),
-                ],
+                ] else if (spotiflac && hasAnyLeading)
+                  const SizedBox(width: 32),
                 Expanded(
                   child: Text(
                     item.label,
-                    style: TextStyle(
-                      color: item.destructive ? colorScheme.error : null,
-                      fontWeight: item.selected == true
-                          ? FontWeight.w600
-                          : null,
-                    ),
+                    style: spotiflac
+                        ? AppleMusicTypography.body(context).copyWith(
+                            color: item.destructive
+                                ? apple.destructive
+                                : apple.label,
+                            fontWeight: item.selected == true
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          )
+                        : TextStyle(
+                            color: item.destructive ? colorScheme.error : null,
+                            fontWeight: item.selected == true
+                                ? FontWeight.w600
+                                : null,
+                          ),
                   ),
                 ),
                 if (item.selected == true)
-                  Icon(Icons.check, size: 18, color: colorScheme.primary),
+                  Icon(
+                    Icons.check,
+                    size: 18,
+                    color: spotiflac
+                        ? apple.accentPrimary
+                        : colorScheme.primary,
+                  ),
               ],
             ),
           ),

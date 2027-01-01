@@ -14,6 +14,7 @@ import 'package:spotiflac/widgets/app_alert_dialog.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
 import 'package:spotiflac/widgets/app_loading_indicator.dart';
 import 'package:spotiflac/widgets/app_progress_indicator.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 
 class UpdateDialog extends StatefulWidget {
@@ -242,11 +243,20 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
     return PopScope(
       canPop: !widget.forced,
       child: AppDialogSurface(
-        backgroundColor: colorScheme.surfaceContainerHigh,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        backgroundColor: isApple
+            ? apple.secondarySystemBackground
+            : colorScheme.surfaceContainerHigh,
+        shape: isApple
+            ? RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(tokens.dialogInsetH),
+              )
+            : RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         child: ConstrainedBox(
           // Keeps the changelog column readable on tablets/landscape.
           constraints: const BoxConstraints(maxWidth: 480),
@@ -260,13 +270,24 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      decoration: isApple
+                          ? ShapeDecoration(
+                              color: apple.tertiarySystemFill,
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  tokens.radiusCard,
+                                ),
+                              ),
+                            )
+                          : BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                       child: Icon(
                         Icons.system_update_rounded,
-                        color: colorScheme.onPrimaryContainer,
+                        color: isApple
+                            ? apple.accentPrimary
+                            : colorScheme.onPrimaryContainer,
                         size: 28,
                       ),
                     ),
@@ -310,10 +331,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ),
                   // Material's version chips carry their own containers, so
                   // the row is not boxed a second time.
-                  decoration: context.isSpotiFLAC
-                      ? BoxDecoration(
-                          color: SpotiFLACTheme.controlFill(context),
-                          borderRadius: BorderRadius.circular(16),
+                  decoration: isApple
+                      ? ShapeDecoration(
+                          color: apple.tertiarySystemBackground,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              tokens.radiusCard,
+                            ),
+                          ),
                         )
                       : null,
                   child: Row(
@@ -348,13 +373,17 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
                 if (_isDownloading) ...[
                   Container(
-                    padding: context.isSpotiFLAC
+                    padding: isApple
                         ? const EdgeInsets.all(16)
                         : EdgeInsets.zero,
-                    decoration: context.isSpotiFLAC
-                        ? BoxDecoration(
-                            color: SpotiFLACTheme.controlFill(context),
-                            borderRadius: BorderRadius.circular(16),
+                    decoration: isApple
+                        ? ShapeDecoration(
+                            color: apple.tertiarySystemBackground,
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                tokens.radiusCard,
+                              ),
+                            ),
                           )
                         : null,
                     child: Column(
@@ -365,7 +394,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                             AppLoadingIndicator(
                               size: 20,
                               strokeWidth: 2,
-                              color: colorScheme.primary,
+                              color: isApple
+                                  ? apple.accentPrimary
+                                  : colorScheme.primary,
                             ),
                             const SizedBox(width: 12),
                             Text(
@@ -376,12 +407,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        ClipRRect(
+                        ClipRSuperellipse(
                           borderRadius: BorderRadius.circular(4),
                           child: AppProgressIndicator.linear(
                             value: _progress,
                             minHeight: 6,
-                            trackColor: colorScheme.surfaceContainerHighest,
+                            trackColor: isApple
+                                ? apple.quaternarySystemFill
+                                : colorScheme.surfaceContainerHighest,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -392,15 +425,22 @@ class _UpdateDialogState extends State<UpdateDialog> {
                               _statusText,
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
+                                    color: isApple
+                                        ? apple.secondaryLabel
+                                        : colorScheme.onSurfaceVariant,
                                   ),
                             ),
                             Text(
                               '${(_progress * 100).toInt()}%',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: colorScheme.primary,
+                                    color: isApple
+                                        ? apple.accentPrimary
+                                        : colorScheme.primary,
                                     fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                             ),
                           ],
@@ -427,12 +467,19 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     constraints: const BoxConstraints(maxHeight: 180),
                     // The scroll well uses the next tonal step above the
                     // dialog surface.
-                    decoration: BoxDecoration(
-                      color: context.isSpotiFLAC
-                          ? SpotiFLACTheme.controlFill(context)
-                          : colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    decoration: isApple
+                        ? ShapeDecoration(
+                            color: apple.tertiarySystemBackground,
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                tokens.radiusCard,
+                              ),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(16),
                       child: Text(
@@ -493,10 +540,20 @@ class _UpdateDialogState extends State<UpdateDialog> {
                                   : context.l10n.updateDownloadInstall,
                           }),
                           style: FilledButton.styleFrom(
+                            backgroundColor: isApple
+                                ? apple.accentPrimary
+                                : null,
+                            foregroundColor: isApple ? Colors.white : null,
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            shape: isApple
+                                ? RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      tokens.radiusControl,
+                                    ),
+                                  )
+                                : RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                           ),
                         ),
                       ),
@@ -664,11 +721,14 @@ class _VersionChip extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: context.isSpotiFLAC && isNew
-                  ? colorScheme.primary
+                  ? context.appleColors.accentPrimary
                   : isNew
                   ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
+                  : (context.isSpotiFLAC
+                        ? context.appleColors.secondaryLabel
+                        : colorScheme.onSurfaceVariant),
               fontWeight: isNew ? FontWeight.bold : FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),

@@ -7,6 +7,7 @@ import 'package:spotiflac/providers/runtime_profile_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/theme_provider.dart';
 import 'package:spotiflac/models/theme_settings.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
@@ -63,19 +64,40 @@ class AppearanceSettingsPage extends ConsumerWidget {
                                 horizontal: 7,
                                 vertical: 2,
                               ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                              decoration: context.isSpotiFLAC
+                                  ? ShapeDecoration(
+                                      color: context.appleColors.accentPrimary
+                                          .withValues(alpha: 0.14),
+                                      shape: RoundedSuperellipseBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          context.tokens.radiusThumb,
+                                        ),
+                                      ),
+                                    )
+                                  : BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
                               child: Text(
                                 'Beta',
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: context.isSpotiFLAC
+                                    ? AppleMusicTypography.caption2(
+                                        context,
+                                      ).copyWith(
+                                        color:
+                                            context.appleColors.accentPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      )
+                                    : TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                               ),
                             ),
                         ],

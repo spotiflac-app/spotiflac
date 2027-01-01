@@ -82,7 +82,7 @@ class _DesktopDownloadsButtonState
             // SpotiFLAC lists downloads on their own sidebar page; Library
             // would reopen whichever page it showed last, such as Songs.
             if (!ShellNavigationService.requestLibraryLink('downloads')) {
-              ShellNavigationService.requestTab(ShellTab.library);
+              ShellNavigationService.requestDownloads(segment: 1);
             }
           },
         ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:spotiflac/widgets/app_alert_dialog.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -346,12 +347,17 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: spotiflac
-              ? scheme.surfaceContainer
-              : scheme.primaryContainer.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(spotiflac ? 28 : 18),
-        ),
+        decoration: spotiflac
+            ? ShapeDecoration(
+                color: context.appleColors.secondarySystemGroupedBackground,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              )
+            : BoxDecoration(
+                color: scheme.primaryContainer.withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(18),
+              ),
         child: content,
       ),
     );

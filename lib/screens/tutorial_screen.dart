@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/l10n/l10n.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
 import 'package:spotiflac/widgets/scroll_edge_fade.dart';
@@ -220,9 +222,14 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(_totalPages, (index) {
                         final isActive = _currentPage == index;
+                        final isApple = context.isSpotiFLAC;
+                        final apple = context.appleColors;
+                        final motion = AppMotion.appleSnappy(context);
                         return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOutBack,
+                          duration: isApple
+                              ? motion.duration
+                              : const Duration(milliseconds: 300),
+                          curve: isApple ? motion.curve : Curves.easeOutBack,
                           margin: EdgeInsets.symmetric(horizontal: 4 * scale),
                           height: pageIndicatorHeight,
                           width: isActive
@@ -230,12 +237,16 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                               : pageIndicatorWidth,
                           decoration: BoxDecoration(
                             color: isActive
-                                ? colorScheme.primary
+                                ? (isApple
+                                      ? apple.accentPrimary
+                                      : colorScheme.primary)
                                 // Visible on AMOLED black, unlike
                                 // surfaceContainerHighest.
-                                : colorScheme.onSurfaceVariant.withValues(
-                                    alpha: 0.4,
-                                  ),
+                                : (isApple
+                                      ? apple.quaternaryLabel
+                                      : colorScheme.onSurfaceVariant.withValues(
+                                          alpha: 0.4,
+                                        )),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         );
@@ -251,18 +262,30 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                           child: ExpressiveButton(
                             onPressed: _nextPage,
                             style: FilledButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(28),
-                              ),
+                              backgroundColor: context.isSpotiFLAC
+                                  ? context.appleColors.accentPrimary
+                                  : null,
+                              foregroundColor: context.isSpotiFLAC
+                                  ? Colors.white
+                                  : null,
+                              shape: context.isSpotiFLAC
+                                  ? const StadiumBorder()
+                                  : RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
                             ),
                             child: Text(
                               isLastPage
                                   ? l10n.setupGetStarted
                                   : l10n.setupNext,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: context.isSpotiFLAC
+                                  ? AppleMusicTypography.headline(
+                                      context,
+                                    ).copyWith(color: Colors.white)
+                                  : const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                             ),
                           ),
                         ),
@@ -321,25 +344,42 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        decoration: context.isSpotiFLAC
+                            ? ShapeDecoration(
+                                color: context
+                                    .appleColors
+                                    .secondarySystemBackground,
+                                shape: RoundedSuperellipseBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    context.tokens.radiusCard,
+                                  ),
+                                ),
+                              )
+                            : BoxDecoration(
+                                color: colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                         child: Icon(
                           feature.$1,
                           size: 24,
-                          color: colorScheme.primary,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.label
+                              : colorScheme.primary,
                         ),
                       ),
                       const SizedBox(width: 20),
                       Expanded(
                         child: Text(
                           feature.$2,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontWeight: FontWeight.w500,
-                              ),
+                          style: context.isSpotiFLAC
+                              ? AppleMusicTypography.body(context).copyWith(
+                                  color: context.appleColors.label,
+                                  fontWeight: FontWeight.w500,
+                                )
+                              : Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontWeight: FontWeight.w500,
+                                ),
                         ),
                       ),
                     ],
@@ -361,28 +401,43 @@ class _AnimatedReadyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(28),
-      ),
+      decoration: isApple
+          ? ShapeDecoration(
+              color: apple.secondarySystemBackground,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+              ),
+            )
+          : BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(28),
+            ),
       child: Row(
         children: [
           Icon(
             Icons.lightbulb_rounded,
-            color: colorScheme.onPrimaryContainer,
+            color: isApple
+                ? apple.accentPrimary
+                : colorScheme.onPrimaryContainer,
             size: 28,
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: colorScheme.onPrimaryContainer,
-              ),
+              style: isApple
+                  ? AppleMusicTypography.headline(
+                      context,
+                    ).copyWith(color: apple.label)
+                  : TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: colorScheme.onPrimaryContainer,
+                    ),
             ),
           ),
         ],
@@ -558,28 +613,51 @@ class _InteractiveDownloadExampleState
         final buttonPadding = (coverSize * 0.18).clamp(10.0, 14.0);
         final buttonIconSize = (coverSize * 0.4).clamp(22.0, 30.0);
 
+        final isApple = context.isSpotiFLAC;
+        final apple = context.appleColors;
+        final micro = AppMotion.appleMicroTap(context);
         return Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          ),
+          decoration: isApple
+              ? ShapeDecoration(
+                  color: apple.secondarySystemBackground,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusCard,
+                    ),
+                  ),
+                )
+              : BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
           child: Row(
             children: [
               Container(
                 width: coverSize,
                 height: coverSize,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                decoration: isApple
+                    ? ShapeDecoration(
+                        color: apple.tertiarySystemFill,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(
+                            context.tokens.radiusCover,
+                          ),
+                        ),
+                      )
+                    : BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                 child: Icon(
                   Icons.album_rounded,
                   size: coverSize * 0.5,
-                  color: colorScheme.onPrimaryContainer,
+                  color: isApple ? apple.label : colorScheme.onPrimaryContainer,
                 ),
               ),
               const SizedBox(width: 20),
@@ -591,19 +669,23 @@ class _InteractiveDownloadExampleState
                       width: (cardWidth * 0.35).clamp(100.0, 160.0),
                       height: 14,
                       decoration: BoxDecoration(
-                        color: colorScheme.onSurface,
+                        color: isApple ? apple.label : colorScheme.onSurface,
                         borderRadius: BorderRadius.circular(7),
                       ),
                     ),
                     const SizedBox(height: 10),
                     if (_isDownloading)
-                      ClipRRect(
+                      ClipRSuperellipse(
                         borderRadius: BorderRadius.circular(6),
                         child: AppProgressIndicator.linear(
                           value: _progress,
                           minHeight: 12,
-                          trackColor: colorScheme.surfaceContainerHighest,
-                          color: colorScheme.primary,
+                          trackColor: isApple
+                              ? apple.quaternarySystemFill
+                              : colorScheme.surfaceContainerHighest,
+                          color: isApple
+                              ? apple.accentPrimary
+                              : colorScheme.primary,
                         ),
                       )
                     else
@@ -611,7 +693,9 @@ class _InteractiveDownloadExampleState
                         width: (cardWidth * 0.22).clamp(70.0, 100.0),
                         height: 12,
                         decoration: BoxDecoration(
-                          color: colorScheme.onSurfaceVariant,
+                          color: isApple
+                              ? apple.secondaryLabel
+                              : colorScheme.onSurfaceVariant,
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
@@ -639,19 +723,30 @@ class _InteractiveDownloadExampleState
                       widthFactor: 1,
                       heightFactor: 1,
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
+                        duration: isApple
+                            ? micro.duration
+                            : const Duration(milliseconds: 300),
+                        curve: isApple ? micro.curve : Curves.linear,
                         padding: EdgeInsets.all(buttonPadding),
                         decoration: BoxDecoration(
-                          color: _isCompleted
-                              ? colorScheme.tertiary
-                              : colorScheme.primary,
+                          color: isApple
+                              ? (_isCompleted
+                                    ? apple.success
+                                    : apple.accentPrimary)
+                              : (_isCompleted
+                                    ? colorScheme.tertiary
+                                    : colorScheme.primary),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
                               color:
-                                  (_isCompleted
-                                          ? colorScheme.tertiary
-                                          : colorScheme.primary)
+                                  (isApple
+                                          ? (_isCompleted
+                                                ? apple.success
+                                                : apple.accentPrimary)
+                                          : (_isCompleted
+                                                ? colorScheme.tertiary
+                                                : colorScheme.primary))
                                       .withValues(alpha: 0.3),
                               blurRadius: 12,
                               offset: const Offset(0, 6),

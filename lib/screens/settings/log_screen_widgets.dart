@@ -58,10 +58,10 @@ class _LogEntryTile extends StatelessWidget {
                     children: [
                       Text(
                         entry.formattedTime,
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontFamily: 'monospace',
                           color: colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -70,17 +70,26 @@ class _LogEntryTile extends StatelessWidget {
                           horizontal: 6,
                           vertical: 2,
                         ),
-                        decoration: BoxDecoration(
-                          color: levelColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                        decoration: context.isSpotiFLAC
+                            ? ShapeDecoration(
+                                color: levelColor.withValues(alpha: 0.15),
+                                shape: RoundedSuperellipseBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    context.tokens.radiusBadge,
+                                  ),
+                                ),
+                              )
+                            : BoxDecoration(
+                                color: levelColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                         child: Text(
                           entry.level,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: levelColor,
-                          ),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: levelColor,
+                              ),
                         ),
                       ),
                       if (entry.isFromNative) ...[
@@ -90,17 +99,26 @@ class _LogEntryTile extends StatelessWidget {
                             horizontal: 4,
                             vertical: 2,
                           ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                          decoration: context.isSpotiFLAC
+                              ? ShapeDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  shape: RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      context.tokens.radiusBadge,
+                                    ),
+                                  ),
+                                )
+                              : BoxDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                           child: Text(
                             'Native',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSecondaryContainer,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.onSecondaryContainer,
+                                ),
                           ),
                         ),
                       ],
@@ -108,11 +126,13 @@ class _LogEntryTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           entry.tag,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.primary,
-                          ),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: context.isSpotiFLAC
+                                    ? context.appleColors.accentPrimary
+                                    : colorScheme.primary,
+                              ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -133,8 +153,7 @@ class _LogEntryTile extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     entry.previewMessage,
-                    style: TextStyle(
-                      fontSize: 13,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
                       color: colorScheme.onSurface,
                       height: 1.4,
@@ -144,10 +163,11 @@ class _LogEntryTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       entry.previewError!,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontFamily: 'monospace',
-                        color: colorScheme.error,
+                        color: context.isSpotiFLAC
+                            ? context.appleColors.destructive
+                            : colorScheme.error,
                         height: 1.3,
                       ),
                     ),
@@ -389,11 +409,19 @@ class _IssueBadge extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+      decoration: context.isSpotiFLAC
+          ? ShapeDecoration(
+              color: color.withValues(alpha: 0.1),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(context.tokens.radiusThumb),
+                side: BorderSide(color: color.withValues(alpha: 0.3)),
+              ),
+            )
+          : BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: color.withValues(alpha: 0.3)),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -403,8 +431,7 @@ class _IssueBadge extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: color,
                 ),
@@ -422,10 +449,9 @@ class _IssueBadge extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               context.l10n.logAffectedDomains(domains!.join(', ')),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
                 fontFamily: 'monospace',
-                fontSize: 11,
               ),
             ),
           ],

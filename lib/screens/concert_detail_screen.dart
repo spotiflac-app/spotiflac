@@ -10,6 +10,7 @@ import 'package:spotiflac/screens/playlist_screen.dart';
 import 'package:spotiflac/services/concert_calendar_service.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/cover_palette.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
@@ -226,20 +227,25 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                           child: Container(
                             width: 64,
                             padding: const EdgeInsets.symmetric(vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xff202023),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white24),
+                            decoration: ShapeDecoration(
+                              color: const Color(0xFF1C1C1E),
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusCard,
+                                ),
+                                side: const BorderSide(color: Colors.white24),
+                              ),
                             ),
                             child: Column(
                               children: [
                                 Text(
                                   DateFormat.MMM(locale).format(date),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xffff646b),
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: AppleMusicTypography.footnote(context)
+                                      .copyWith(
+                                        color:
+                                            AppleMusicColors.dark.destructive,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                 ),
                                 Text(
                                   DateFormat.d(locale).format(date),
@@ -247,6 +253,9 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                                     fontSize: 40,
                                     height: 1.05,
                                     color: Colors.white,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -404,8 +413,10 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                             padding: const EdgeInsets.all(12),
                             child: Row(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
+                                ClipRSuperellipse(
+                                  borderRadius: BorderRadius.circular(
+                                    context.tokens.radiusThumb,
+                                  ),
                                   child: SizedBox.square(
                                     dimension: 88,
                                     child: _detail.setListCover == null
@@ -676,8 +687,10 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                   connected: true,
                   children: [
                     ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                      leading: ClipRSuperellipse(
+                        borderRadius: BorderRadius.circular(
+                          context.tokens.radiusThumb,
+                        ),
                         child: SizedBox.square(
                           dimension: 56,
                           child: _detail.setListCover == null

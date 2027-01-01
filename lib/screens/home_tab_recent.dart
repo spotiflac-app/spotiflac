@@ -295,12 +295,22 @@ extension _HomeTabRecentUI on _HomeTabState {
       );
     }
 
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     // A plain grouped fill: recents are content, not floating controls.
     return SizedBox(
       width: 320,
       child: Material(
-        color: SpotiFLACTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(tokens.radiusCard),
+        color: isApple
+            ? apple.secondarySystemBackground
+            : SpotiFLACTheme.controlFill(context),
+        shape: isApple
+            ? RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(tokens.radiusCard),
+              )
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(tokens.radiusCard),
+              ),
         clipBehavior: Clip.antiAlias,
         child: Builder(
           builder: (cardContext) => InkWell(
@@ -333,16 +343,25 @@ extension _HomeTabRecentUI on _HomeTabState {
                           item.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyLarge,
+                          style: isApple
+                              ? AppleMusicTypography.subhead(context).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: apple.label,
+                                )
+                              : textTheme.bodyLarge,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _recentAccessSubtitle(item, typeLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: isApple
+                              ? AppleMusicTypography.footnote(
+                                  context,
+                                ).copyWith(color: apple.secondaryLabel)
+                              : textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                         ),
                       ],
                     ),

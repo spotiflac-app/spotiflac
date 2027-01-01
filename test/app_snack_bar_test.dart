@@ -235,11 +235,13 @@ void main() {
           ),
         ),
       );
+      addTearDown(ShellNavigationService.consumeRequestedDownloadsSegment);
       showAddedToQueueSnackBar(messageContext, 'Track');
       await tester.pumpAndSettle();
       await tester.tap(find.text('View Queue'));
       await tester.pumpAndSettle();
-      expect(requestedTab, ShellTab.library);
+      expect(requestedTab, ShellTab.downloads);
+      expect(ShellNavigationService.consumeRequestedDownloadsSegment(), 1);
       expect(find.byType(SnackBar), findsNothing);
       showQueuedSnackbar(messageContext, 3, 0);
       await tester.pumpAndSettle();

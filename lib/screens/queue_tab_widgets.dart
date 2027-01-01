@@ -276,8 +276,14 @@ class _FilterChip extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: isSelected
-                  ? colorScheme.primary.withValues(alpha: 0.2)
-                  : colorScheme.outline.withValues(alpha: 0.2),
+                  ? (context.isSpotiFLAC
+                        ? context.appleColors.accentPrimary.withValues(
+                            alpha: 0.16,
+                          )
+                        : colorScheme.primary.withValues(alpha: 0.2))
+                  : (context.isSpotiFLAC
+                        ? context.appleColors.tertiarySystemFill
+                        : colorScheme.outline.withValues(alpha: 0.2)),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
@@ -285,9 +291,14 @@ class _FilterChip extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 11,
                 color: isSelected
-                    ? colorScheme.onPrimaryContainer
-                    : colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+                    ? (context.isSpotiFLAC
+                          ? context.appleColors.accentPrimary
+                          : colorScheme.onPrimaryContainer)
+                    : (context.isSpotiFLAC
+                          ? context.appleColors.secondaryLabel
+                          : colorScheme.onSurfaceVariant),
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:spotiflac/services/metadata_autofill_service.dart';
 import 'package:spotiflac/services/metadata_cover_resources.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/isrc_utils.dart';
 import 'package:spotiflac/widgets/cached_cover_image.dart';
 
@@ -137,12 +139,23 @@ class _MetadataCandidateArtworkState extends State<_MetadataCandidateArtwork> {
             child: const Icon(Icons.music_note),
           );
 
+    final isApple = context.isSpotiFLAC;
     return SizedBox(
       width: 72,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ClipRRect(borderRadius: BorderRadius.circular(10), child: image),
+          isApple
+              ? ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(
+                    context.tokens.radiusCover,
+                  ),
+                  child: image,
+                )
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: image,
+                ),
           if (details != null) ...[
             const SizedBox(height: 3),
             Text(
@@ -150,11 +163,17 @@ class _MetadataCandidateArtworkState extends State<_MetadataCandidateArtwork> {
               '${(details.bytes / 1024).toStringAsFixed(1)} KB',
               maxLines: 2,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colorScheme.primary,
-                fontSize: 9,
-                height: 1.1,
-              ),
+              style:
+                  (isApple
+                          ? AppleMusicTypography.caption2(context)
+                          : Theme.of(context).textTheme.labelSmall)
+                      ?.copyWith(
+                        color: isApple
+                            ? context.appleColors.accentPrimary
+                            : colorScheme.primary,
+                        height: 1.1,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
             ),
           ],
         ],

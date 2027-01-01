@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:spotiflac/services/cover_cache_manager.dart';
 import 'package:spotiflac/constants/app_info.dart';
 import 'package:spotiflac/l10n/l10n.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
@@ -259,11 +260,20 @@ class _AppHeaderCard extends StatelessWidget {
         final contentPadding = (cardWidth * 0.06).clamp(16.0, 24.0);
         final titleGap = (16 * (1 + ((textScale - 1) * 0.2))).clamp(12.0, 20.0);
 
+        final isApple = context.isSpotiFLAC;
+        final apple = context.appleColors;
         return Container(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
+          decoration: isApple
+              ? ShapeDecoration(
+                  color: apple.secondarySystemGroupedBackground,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                )
+              : BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(20),
+                ),
           padding: EdgeInsets.all(contentPadding),
           child: Column(
             children: [
@@ -271,16 +281,18 @@ class _AppHeaderCard extends StatelessWidget {
                 width: logoSize,
                 height: logoSize,
                 decoration: BoxDecoration(
-                  color: colorScheme.primary,
+                  color: isApple ? apple.label : colorScheme.primary,
                   shape: BoxShape.circle,
                 ),
                 // The asset is the bare mark, so inset it within the disc.
                 padding: EdgeInsets.all(logoSize * 0.24),
                 child: Image.asset(
                   'assets/images/logo-transparent.png',
-                  color: colorScheme.onPrimary,
+                  color: isApple
+                      ? apple.systemBackground
+                      : colorScheme.onPrimary,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => ClipRRect(
+                  errorBuilder: (_, _, _) => ClipRSuperellipse(
                     borderRadius: BorderRadius.circular(24),
                     child: Image.asset(
                       'assets/images/logo.png',
@@ -295,9 +307,13 @@ class _AppHeaderCard extends StatelessWidget {
               Text(
                 AppInfo.appName,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: isApple
+                    ? AppleMusicTypography.title2(
+                        context,
+                      ).copyWith(color: apple.label)
+                    : Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
               ),
               const SizedBox(height: 4),
               Container(
@@ -305,16 +321,28 @@ class _AppHeaderCard extends StatelessWidget {
                   horizontal: 12,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                decoration: isApple
+                    ? ShapeDecoration(
+                        color: apple.tertiarySystemFill,
+                        shape: const StadiumBorder(),
+                      )
+                    : BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                 child: Text(
                   'v${AppInfo.displayVersion}',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style:
+                      (isApple
+                              ? AppleMusicTypography.footnote(context)
+                              : Theme.of(context).textTheme.labelMedium)
+                          ?.copyWith(
+                            color: isApple
+                                ? apple.secondaryLabel
+                                : colorScheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                 ),
               ),
               SizedBox(height: titleGap),
@@ -557,10 +585,17 @@ class _TranslatorsSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        decoration: context.isSpotiFLAC
+            ? ShapeDecoration(
+                color: context.appleColors.secondarySystemGroupedBackground,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              )
+            : BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
         padding: const EdgeInsets.all(16),
         child: Wrap(
           spacing: 8,

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoTextField;
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
 import 'package:spotiflac/widgets/app_alert_dialog.dart';
@@ -9,7 +10,6 @@ import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/app_text_field.dart';
 import 'package:spotiflac/widgets/app_switch.dart';
 import 'package:spotiflac/widgets/app_snack_bar.dart';
-import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
@@ -126,47 +126,83 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                             Container(
                               width: 56,
                               height: 56,
-                              decoration: BoxDecoration(
-                                color: context.isSpotiFLAC
-                                    ? SpotiFLACTheme.controlFill(context)
-                                    : hasError
-                                    ? colorScheme.errorContainer
-                                    : colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
+                              decoration: context.isSpotiFLAC
+                                  ? ShapeDecoration(
+                                      color: SpotiFLACTheme.controlFill(
+                                        context,
+                                      ),
+                                      shape: RoundedSuperellipseBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          context.tokens.radiusCard,
+                                        ),
+                                      ),
+                                    )
+                                  : BoxDecoration(
+                                      color: hasError
+                                          ? colorScheme.errorContainer
+                                          : colorScheme.primaryContainer,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                               child:
                                   extension.iconPath != null &&
                                       extension.iconPath!.isNotEmpty
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(16),
-                                      child: Image.file(
-                                        File(extension.iconPath!),
-                                        width: 56,
-                                        height: 56,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (
-                                              context,
-                                              error,
-                                              stackTrace,
-                                            ) => AppIcon(
-                                              context.isSpotiFLAC
-                                                  ? (hasError
+                                  ? context.isSpotiFLAC
+                                        ? ClipRSuperellipse(
+                                            borderRadius: BorderRadius.circular(
+                                              context.tokens.radiusCard,
+                                            ),
+                                            child: Image.file(
+                                              File(extension.iconPath!),
+                                              width: 56,
+                                              height: 56,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) => AppIcon(
+                                                    hasError
                                                         ? CupertinoIcons
                                                               .exclamationmark_circle
                                                         : CupertinoIcons
-                                                              .square_grid_2x2)
-                                                  : hasError
-                                                  ? Icons.error_outline
-                                                  : Icons.extension,
-                                              size: 28,
-                                              color: hasError
-                                                  ? colorScheme.error
-                                                  : colorScheme
-                                                        .onPrimaryContainer,
+                                                              .square_grid_2x2,
+                                                    size: 28,
+                                                    color: hasError
+                                                        ? context
+                                                              .appleColors
+                                                              .destructive
+                                                        : context
+                                                              .appleColors
+                                                              .label,
+                                                  ),
                                             ),
-                                      ),
-                                    )
+                                          )
+                                        : ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                            child: Image.file(
+                                              File(extension.iconPath!),
+                                              width: 56,
+                                              height: 56,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) => AppIcon(
+                                                    hasError
+                                                        ? Icons.error_outline
+                                                        : Icons.extension,
+                                                    size: 28,
+                                                    color: hasError
+                                                        ? colorScheme.error
+                                                        : colorScheme.primary,
+                                                  ),
+                                            ),
+                                          )
                                   : AppIcon(
                                       context.isSpotiFLAC
                                           ? (hasError
@@ -503,12 +539,24 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                   isDestructive: true,
                   outlined: true,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: colorScheme.error,
-                    side: BorderSide(color: colorScheme.error),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    foregroundColor: context.isSpotiFLAC
+                        ? context.appleColors.destructive
+                        : colorScheme.error,
+                    side: BorderSide(
+                      color: context.isSpotiFLAC
+                          ? context.appleColors.destructive
+                          : colorScheme.error,
                     ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: context.isSpotiFLAC
+                        ? RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusControl,
+                            ),
+                          )
+                        : RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -168,6 +168,7 @@ class TrackCard extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final apple = context.appleColors;
     final material = !context.isSpotiFLAC;
     final current = material && isCurrent;
     final filled = style == TrackCardStyle.filled;
@@ -204,7 +205,7 @@ class TrackCard extends StatelessWidget {
     if (isSelected) {
       cardColor = material
           ? colorScheme.secondaryContainer
-          : colorScheme.primaryContainer.withValues(alpha: 0.3);
+          : apple.accentPrimary.withValues(alpha: 0.12);
       contentColor = material ? colorScheme.onSecondaryContainer : null;
     } else if (current) {
       cardColor = colorScheme.primaryContainer;
@@ -266,68 +267,82 @@ class TrackCard extends StatelessWidget {
       margin: cardMargin,
       color: cardColor,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: borderRadius),
+      shape: material
+          ? RoundedRectangleBorder(borderRadius: borderRadius)
+          : RoundedSuperellipseBorder(borderRadius: borderRadius),
       onTap: onTap,
       onLongPress: onLongPress,
-      child: Stack(
-        children: [
-          if (background != null) Positioned.fill(child: background!),
-          Padding(
-            padding: contentPadding,
-            child: Row(
-              children: [
-                if (isSelectionMode) ...[
-                  Semantics(
-                    checked: isSelected,
-                    label: isSelected
-                        ? context.l10n.a11yDeselectTrack
-                        : context.l10n.a11ySelectTrack,
-                    child: AnimatedSelectionCheckbox(
-                      visible: true,
-                      selected: isSelected,
-                      colorScheme: colorScheme,
-                      size: 24,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: material ? 0 : (!leadingArtwork ? 48 : 56),
+        ),
+        child: Stack(
+          children: [
+            if (background != null) Positioned.fill(child: background!),
+            Padding(
+              padding: contentPadding,
+              child: Row(
+                children: [
+                  if (isSelectionMode) ...[
+                    Semantics(
+                      checked: isSelected,
+                      label: isSelected
+                          ? context.l10n.a11yDeselectTrack
+                          : context.l10n.a11ySelectTrack,
+                      child: AnimatedSelectionCheckbox(
+                        visible: true,
+                        selected: isSelected,
+                        colorScheme: colorScheme,
+                        size: 24,
+                      ),
+                    ),
+                    SizedBox(width: tokens.gapMd),
+                  ],
+                  rowLeading,
+                  SizedBox(width: tokens.gapMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: material
+                              ? theme.textTheme.bodyLarge?.copyWith(
+                                  fontWeight: current
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: contentColor,
+                                )
+                              : AppleMusicTypography.body(
+                                  context,
+                                ).copyWith(color: apple.label),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          subtitle!,
+                        ],
+                      ],
                     ),
                   ),
-                  SizedBox(width: tokens.gapMd),
+                  if (current) ...[
+                    SizedBox(width: tokens.gapSm),
+                    NowPlayingIndicator(
+                      playing: isPlaying,
+                      color: contentColor,
+                    ),
+                  ],
+                  if (trailing != null && !isSelectionMode) ...[
+                    SizedBox(width: tokens.gapSm),
+                    trailing!,
+                  ],
                 ],
-                rowLeading,
-                SizedBox(width: tokens.gapMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: current
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: contentColor,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        subtitle!,
-                      ],
-                    ],
-                  ),
-                ),
-                if (current) ...[
-                  SizedBox(width: tokens.gapSm),
-                  NowPlayingIndicator(playing: isPlaying, color: contentColor),
-                ],
-                if (trailing != null && !isSelectionMode) ...[
-                  SizedBox(width: tokens.gapSm),
-                  trailing!,
-                ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (material) {
@@ -351,10 +366,14 @@ class TrackCard extends StatelessWidget {
           card,
           Padding(
             padding: EdgeInsetsDirectional.only(
-              start: tokens.coverList + 40,
-              end: 20,
+              start: leadingArtwork ? 68 : 56,
+              end: tokens.marginScreen,
             ),
-            child: const Divider(),
+            child: Divider(
+              height: tokens.hairlineOf(context),
+              thickness: tokens.hairlineOf(context),
+              color: apple.separator,
+            ),
           ),
         ],
       ),
@@ -506,6 +525,8 @@ class TrackGridCard extends StatelessWidget {
     ColorScheme colorScheme,
     BorderRadius borderRadius,
   ) {
+    final isSpotiFLAC = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Semantics(
       label: semanticLabel,
       button: onTap != null,
@@ -514,6 +535,8 @@ class TrackGridCard extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         borderRadius: borderRadius,
+        splashFactory: isSpotiFLAC ? NoSplash.splashFactory : null,
+        highlightColor: isSpotiFLAC ? apple.tertiarySystemFill : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -522,16 +545,29 @@ class TrackGridCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ClipRRect(borderRadius: borderRadius, child: cover),
+                  if (isSpotiFLAC)
+                    ClipRSuperellipse(borderRadius: borderRadius, child: cover)
+                  else
+                    ClipRRect(borderRadius: borderRadius, child: cover),
                   if (isSelected)
                     DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: borderRadius,
-                        border: Border.all(
-                          color: colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
+                      decoration: isSpotiFLAC
+                          ? ShapeDecoration(
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: borderRadius,
+                                side: BorderSide(
+                                  color: apple.accentPrimary,
+                                  width: 2,
+                                ),
+                              ),
+                            )
+                          : BoxDecoration(
+                              borderRadius: borderRadius,
+                              border: Border.all(
+                                color: colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
                     ),
                   ...overlays,
                 ],
@@ -542,17 +578,25 @@ class TrackGridCard extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              style: isSpotiFLAC
+                  ? AppleMusicTypography.subhead(
+                      context,
+                    ).copyWith(color: apple.label, fontWeight: FontWeight.w500)
+                  : theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
             ),
             if (subtitle != null)
               DefaultTextStyle.merge(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall!.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: isSpotiFLAC
+                    ? AppleMusicTypography.footnote(
+                        context,
+                      ).copyWith(color: apple.secondaryLabel)
+                    : theme.textTheme.labelSmall!.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                 child: subtitle!,
               ),
           ],
@@ -621,16 +665,24 @@ class TrackCoverPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final colorScheme = Theme.of(context).colorScheme;
+    final isSpotiFLAC = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final effectiveRadius = borderRadius ?? tokens.borderRadiusThumb;
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: borderRadius ?? tokens.borderRadiusThumb,
-      ),
+      decoration: isSpotiFLAC
+          ? ShapeDecoration(
+              color: apple.secondarySystemBackground,
+              shape: RoundedSuperellipseBorder(borderRadius: effectiveRadius),
+            )
+          : BoxDecoration(
+              color: colorScheme.surfaceContainerHighest,
+              borderRadius: effectiveRadius,
+            ),
       child: Icon(
         Icons.music_note,
-        color: colorScheme.onSurfaceVariant,
+        color: isSpotiFLAC ? apple.tertiaryLabel : colorScheme.onSurfaceVariant,
         size: size == null ? null : size! * 0.45,
       ),
     );

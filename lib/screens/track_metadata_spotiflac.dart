@@ -67,8 +67,10 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
                               aspectRatio: 1,
                               child: Hero(
                                 tag: _coverHeroTag,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
+                                child: ClipRSuperellipse(
+                                  borderRadius: BorderRadius.circular(
+                                    context.tokens.radiusCard,
+                                  ),
                                   child: PlayerArtwork(
                                     artUri: artwork,
                                     colorScheme: scheme,
@@ -90,7 +92,9 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
                         ExplicitTrackTitle(
                           title: trackName,
                           explicit: isExplicit,
-                          style: theme.textTheme.titleLarge,
+                          style: AppleMusicTypography.title2(
+                            context,
+                          ).copyWith(color: context.appleColors.label),
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -99,9 +103,9 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
                         Text(
                           artistName,
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                          style: AppleMusicTypography.headline(
+                            context,
+                          ).copyWith(color: context.appleColors.accentPrimary),
                         ),
                         if (albumName.trim().isNotEmpty)
                           Text(
@@ -109,9 +113,10 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            style: AppleMusicTypography.subhead(context)
+                                .copyWith(
+                                  color: context.appleColors.secondaryLabel,
+                                ),
                           ),
                         const SizedBox(height: 12),
                         // Centered under the title; desktop detail headers
@@ -140,9 +145,10 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
                             padding: const EdgeInsets.only(top: 16),
                             child: Text(
                               message,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: scheme.error,
-                              ),
+                              style: AppleMusicTypography.subhead(context)
+                                  .copyWith(
+                                    color: context.appleColors.destructive,
+                                  ),
                             ),
                           ),
                       ],
@@ -180,7 +186,9 @@ extension _TrackMetadataSpotiFLAC on _TrackMetadataScreenState {
     if (context.isSpotiFLAC) {
       return Material(
         color: SpotiFLACTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
         clipBehavior: Clip.antiAlias,
         child: DividerTheme(
           data: DividerTheme.of(

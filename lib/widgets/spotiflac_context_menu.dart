@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 
@@ -45,10 +46,10 @@ Future<T?> showSpotiFLACContextMenu<T>({
             builder: (context, child) {
               // Finish geometry first: no backdrop read while the panel flies
               // out of its control. On close, glass fades before it moves.
-              final motion = const Interval(
+              final motion = Interval(
                 0,
                 0.62,
-                curve: Curves.easeOutCubic,
+                curve: AppMotion.appleSnappy(context).curve,
               ).transform(animation.value);
               final glass = const Interval(
                 0.62,
