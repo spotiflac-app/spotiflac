@@ -18,6 +18,7 @@ class DynamicColorWrapper extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeSettings = ref.watch(themeProvider);
     final fontFamily = ref.watch(customFontFamilyProvider).asData?.value;
+    final highContrast = MediaQuery.highContrastOf(context);
 
     // Both styles build below the same DynamicColorBuilder. Switching styles
     // must update the app in place: a different parent remounted the whole
@@ -33,6 +34,7 @@ class DynamicColorWrapper extends ConsumerWidget {
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
               glassOutlines: themeSettings.spotiflacGlassOutlines,
+              highContrast: highContrast,
             ),
             SpotiFLACTheme.build(
               Brightness.dark,
@@ -41,6 +43,7 @@ class DynamicColorWrapper extends ConsumerWidget {
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
               glassOutlines: themeSettings.spotiflacGlassOutlines,
+              highContrast: highContrast,
             ),
             themeSettings.themeMode,
           );
@@ -74,12 +77,14 @@ class DynamicColorWrapper extends ConsumerWidget {
           dynamicScheme: lightScheme,
           useSystemFont: themeSettings.useSystemFont,
           fontFamily: fontFamily,
+          highContrast: highContrast,
         );
         final darkTheme = AppTheme.dark(
           dynamicScheme: darkScheme,
           isAmoled: themeSettings.useAmoled,
           useSystemFont: themeSettings.useSystemFont,
           fontFamily: fontFamily,
+          highContrast: highContrast,
         );
 
         return builder(lightTheme, darkTheme, themeSettings.themeMode);

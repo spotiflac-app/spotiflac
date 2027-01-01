@@ -46,6 +46,7 @@ class AppSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final apple = context.appleColors;
     final spotiflac = context.isSpotiFLAC;
     final radius = BorderRadius.circular(
       spotiflac ? 28 : context.tokens.radiusSheet,
@@ -58,21 +59,33 @@ class AppSearchField extends StatelessWidget {
         focusNode: focusNode,
         autofocus: autofocus,
         textInputAction: TextInputAction.search,
+        style: spotiflac ? AppleMusicTypography.body(context) : null,
         decoration: InputDecoration(
           hintText: hintText,
+          hintStyle: spotiflac
+              ? AppleMusicTypography.body(context, color: apple.tertiaryLabel)
+              : null,
           prefixIcon:
               prefixIcon ??
-              AppIcon(spotiflac ? CupertinoIcons.search : Icons.search),
+              AppIcon(
+                spotiflac ? CupertinoIcons.search : Icons.search,
+                color: spotiflac ? apple.secondaryLabel : null,
+              ),
           suffixIcon:
               suffixIcon ??
               (value.text.isEmpty
                   ? null
                   : AppIconButton(
                       tooltip: clearTooltip,
+                      constraints: const BoxConstraints(
+                        minWidth: AppTokens.minTouchTargetApple,
+                        minHeight: AppTokens.minTouchTargetApple,
+                      ),
                       icon: AppIcon(
                         spotiflac
                             ? CupertinoIcons.clear_circled_solid
                             : Icons.clear,
+                        color: spotiflac ? apple.secondaryLabel : null,
                       ),
                       onPressed: () {
                         controller.clear();
@@ -97,11 +110,13 @@ class AppSearchField extends StatelessWidget {
           ),
           filled: true,
           fillColor: spotiflac
-              ? Colors.transparent
+              ? (samplesBackdrop
+                    ? Colors.transparent
+                    : apple.tertiarySystemFill)
               : colorScheme.surfaceContainerHigh,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 20,
-            vertical: 16,
+            vertical: 12,
           ),
         ),
         onChanged: onChanged,
@@ -110,6 +125,9 @@ class AppSearchField extends StatelessWidget {
       ),
     );
     if (!spotiflac) return field;
+    if (!samplesBackdrop) {
+      return ClipRSuperellipse(borderRadius: radius, child: field);
+    }
     return Consumer(
       builder: (context, ref, child) => SpotiFLACGlass.navigation(
         radius: 28,

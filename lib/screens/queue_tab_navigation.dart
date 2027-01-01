@@ -24,6 +24,7 @@ extension _QueueTabNavigation on _QueueTabState {
             artist: artist,
             album: album,
             coverUrl: coverUrl,
+            format: audioFormatForPath(cleanPath),
           );
     } catch (e) {
       if (mounted) showCannotOpenFileSnackBar(context, e);

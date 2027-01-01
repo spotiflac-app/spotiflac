@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
@@ -14,11 +13,11 @@ import 'package:spotiflac/providers/download_queue_provider.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/playback_notification_provider.dart';
-import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
 import 'package:spotiflac/providers/track_provider.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
 import 'package:spotiflac/providers/preview_player_provider.dart';
+import 'package:spotiflac/screens/downloads_tab.dart';
 import 'package:spotiflac/screens/home_tab.dart';
 import 'package:spotiflac/screens/library_tracks_folder_screen.dart';
 import 'package:spotiflac/screens/spotiflac_library_screen.dart';
@@ -42,13 +41,16 @@ import 'package:spotiflac/widgets/update_dialog.dart';
 import 'package:spotiflac/widgets/animation_utils.dart';
 import 'package:spotiflac/widgets/nav_destination_icons.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
+import 'package:spotiflac/widgets/glass_surface.dart';
 import 'package:spotiflac/widgets/mini_player.dart';
+import 'package:spotiflac/widgets/player_expand_host.dart';
 import 'package:spotiflac/widgets/lazy_tab_view.dart';
 import 'package:spotiflac/widgets/expressive_navigation_bar.dart';
 import 'package:spotiflac/widgets/spotiflac_bottom_bar.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
 import 'package:spotiflac/widgets/app_loading_indicator.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/selection_bottom_bar.dart';
 import 'package:spotiflac/widgets/desktop/desktop_commands.dart';
@@ -68,12 +70,12 @@ final _log = AppLogger('MainShell');
 ShellTab shellTabAt(
   int index, {
   required bool spotiflac,
-  required bool showStore,
+  bool showStore = false,
 }) {
   if (index == 0) return ShellTab.home;
   if (index == 1) return ShellTab.library;
-  if (showStore && index == 2) return ShellTab.repository;
-  if (spotiflac && index == (showStore ? 3 : 2)) return ShellTab.search;
+  if (index == 2) return ShellTab.downloads;
+  if (spotiflac && index == 3) return ShellTab.search;
   return ShellTab.settings;
 }
 
@@ -83,21 +85,17 @@ ShellTab shellTabAt(
 int? shellIndexOfTab(
   ShellTab tab, {
   required bool spotiflac,
-  required bool showStore,
+  bool showStore = false,
   required bool desktop,
 }) => switch (tab) {
   ShellTab.home => 0,
   ShellTab.library => 1,
-  ShellTab.repository => showStore ? 2 : null,
+  ShellTab.downloads => 2,
+  ShellTab.repository => null,
   // Material searches from Home.
-  ShellTab.search => spotiflac ? (showStore ? 3 : 2) : 0,
+  ShellTab.search => spotiflac ? 3 : 0,
   // SpotiFLAC phones open Settings as a page, not a destination.
-  ShellTab.settings =>
-    !spotiflac
-        ? (showStore ? 3 : 2)
-        : desktop
-        ? (showStore ? 4 : 3)
-        : null,
+  ShellTab.settings => !spotiflac ? 3 : (desktop ? 4 : null),
 };
 
 class MainShell extends ConsumerStatefulWidget {
@@ -137,14 +135,14 @@ class _MainShellState extends ConsumerState<MainShell>
       ShellNavigationService.homeTabNavigatorKey;
   final GlobalKey<NavigatorState> _libraryTabNavigatorKey =
       ShellNavigationService.libraryTabNavigatorKey;
-  final GlobalKey<NavigatorState> _repoTabNavigatorKey =
-      ShellNavigationService.repoTabNavigatorKey;
+  final GlobalKey<NavigatorState> _downloadsTabNavigatorKey =
+      ShellNavigationService.downloadsTabNavigatorKey;
   final GlobalKey<NavigatorState> _searchTabNavigatorKey =
       ShellNavigationService.searchTabNavigatorKey;
 
   late final _PreviewStopNavigatorObserver _homePreviewStopObserver;
   late final _PreviewStopNavigatorObserver _libraryPreviewStopObserver;
-  late final _PreviewStopNavigatorObserver _repoPreviewStopObserver;
+  late final _PreviewStopNavigatorObserver _downloadsPreviewStopObserver;
   late final _PreviewStopNavigatorObserver _searchPreviewStopObserver;
 
   /// Desktop: whether Library shows its root page, so the SpotiFLAC sidebar
@@ -164,19 +162,11 @@ class _MainShellState extends ConsumerState<MainShell>
     final previous = _indexStyleSpotiFLAC;
     _indexStyleSpotiFLAC = spotiflac;
     if (previous == null || previous == spotiflac) return;
-    final showStore = ref.read(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
-    final tab = shellTabAt(
-      _currentIndex,
-      spotiflac: previous,
-      showStore: showStore,
-    );
+    final tab = shellTabAt(_currentIndex, spotiflac: previous);
     final index =
         shellIndexOfTab(
           tab,
           spotiflac: spotiflac,
-          showStore: showStore,
           desktop: isDesktopPlatform,
         ) ??
         0;
@@ -228,7 +218,7 @@ class _MainShellState extends ConsumerState<MainShell>
     _libraryPreviewStopObserver = _PreviewStopNavigatorObserver(
       () => ref.read(previewPlayerProvider.notifier).stop(),
     );
-    _repoPreviewStopObserver = _PreviewStopNavigatorObserver(
+    _downloadsPreviewStopObserver = _PreviewStopNavigatorObserver(
       () => ref.read(previewPlayerProvider.notifier).stop(),
     );
     _searchPreviewStopObserver = _PreviewStopNavigatorObserver(
@@ -247,6 +237,7 @@ class _MainShellState extends ConsumerState<MainShell>
     );
     ShellNavigationService.syncState(
       currentTabIndex: _currentIndex,
+      showDownloadsTab: true,
       showRepoTab: false,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -378,10 +369,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   void _resetHomeToMain() {
     ref.read(previewPlayerProvider.notifier).stop();
-    final showStore = ref.read(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
-    final homeNavigator = _navigatorForTab(0, showStore);
+    final homeNavigator = _navigatorForTab(0);
     homeNavigator?.popUntil((route) => route.isFirst);
     // Unfocus BEFORE clear so _onTrackStateChanged can properly
     // clear _urlController (it checks !_searchFocusNode.hasFocus)
@@ -393,32 +381,43 @@ class _MainShellState extends ConsumerState<MainShell>
   /// the content pane. Phones and tablets open it as a page instead.
   bool get _spotiflacSettingsTab => context.isSpotiFLAC && isDesktopPlatform;
 
-  int _settingsIndex(bool showStore) =>
-      context.isSpotiFLAC ? (showStore ? 4 : 3) : (showStore ? 3 : 2);
+  int get _settingsIndex => context.isSpotiFLAC ? 4 : 3;
 
   void _onShellTabRequested(ShellTab tab) {
     // Picking a destination returns from Now Playing to the content pane.
     if (isDesktopPlatform) desktopNowPlayingOpen.value = false;
+    if (tab == ShellTab.repository) {
+      unawaited(_openRepoFromSettings());
+      return;
+    }
     if (tab == ShellTab.settings &&
         context.isSpotiFLAC &&
         !_spotiflacSettingsTab) {
       unawaited(_openProfileSettings());
       return;
     }
-    final showStore = ref.read(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
     final index = switch (tab) {
       ShellTab.home => 0,
-      ShellTab.search => context.isSpotiFLAC ? (showStore ? 3 : 2) : 0,
       ShellTab.library => 1,
-      ShellTab.repository => showStore ? 2 : null,
-      ShellTab.settings => _settingsIndex(showStore),
+      ShellTab.downloads => 2,
+      ShellTab.repository => null,
+      ShellTab.search => context.isSpotiFLAC ? 3 : 0,
+      ShellTab.settings => _settingsIndex,
     };
     if (index != null) _onNavTap(index, resetHome: tab != ShellTab.search);
   }
 
   bool _settingsPageOpen = false;
+
+  Future<void> _openRepoFromSettings() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    ref.read(previewPlayerProvider.notifier).stop();
+    await Navigator.of(context).push(
+      slidePageRoute<void>(
+        page: const Scaffold(body: RepoTab(asPage: true)),
+      ),
+    );
+  }
 
   Future<void> _openProfileSettings() async {
     if (_settingsPageOpen) return;
@@ -437,9 +436,6 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   void _onNavTap(int index, {bool resetHome = true}) {
-    final showStore = ref.read(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
     _spotiflacChrome.expand();
     if (index == 0 &&
         resetHome &&
@@ -460,7 +456,8 @@ class _MainShellState extends ConsumerState<MainShell>
       setState(() => _currentIndex = index);
       ShellNavigationService.syncState(
         currentTabIndex: _currentIndex,
-        showRepoTab: showStore,
+        showDownloadsTab: true,
+        showRepoTab: false,
         showSearchTab: context.isSpotiFLAC,
       );
       FocusManager.instance.primaryFocus?.unfocus();
@@ -489,12 +486,10 @@ class _MainShellState extends ConsumerState<MainShell>
     if (_currentIndex != index) {
       ref.read(previewPlayerProvider.notifier).stop();
       setState(() => _currentIndex = index);
-      final showStore = ref.read(
-        settingsProvider.select((s) => s.showExtensionStore),
-      );
       ShellNavigationService.syncState(
         currentTabIndex: _currentIndex,
-        showRepoTab: showStore,
+        showDownloadsTab: true,
+        showRepoTab: false,
         showSearchTab: context.isSpotiFLAC,
       );
       FocusManager.instance.primaryFocus?.unfocus();
@@ -509,10 +504,7 @@ class _MainShellState extends ConsumerState<MainShell>
       return;
     }
 
-    final showStore = ref.read(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
-    final currentNavigator = _navigatorForTab(_currentIndex, showStore);
+    final currentNavigator = _navigatorForTab(_currentIndex);
     final handledByCurrentNavigator =
         await currentNavigator?.maybePop() ?? false;
     if (handledByCurrentNavigator) {
@@ -523,8 +515,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted) return;
 
     final trackState = ref.read(trackProvider);
-    final isSearchTab =
-        _currentIndex == (context.isSpotiFLAC ? (showStore ? 3 : 2) : 0);
+    final isSearchTab = _currentIndex == (context.isSpotiFLAC ? 3 : 0);
 
     final isKeyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
 
@@ -590,28 +581,23 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
-  ShellTab _tabForIndex(int index, bool showStore) {
+  ShellTab _tabForIndex(int index) {
     if (index == 0) return ShellTab.home;
     if (index == 1) return ShellTab.library;
-    if (showStore && index == 2) return ShellTab.repository;
-    if (_spotiflacSettingsTab && index == _settingsIndex(showStore)) {
+    if (index == 2) return ShellTab.downloads;
+    if (_spotiflacSettingsTab && index == _settingsIndex) {
       return ShellTab.settings;
     }
     return context.isSpotiFLAC ? ShellTab.search : ShellTab.settings;
   }
 
   List<DesktopDestination> _desktopDestinations({
-    required bool showStore,
     required int queueCount,
-    required int repoUpdatesCount,
   }) {
     final l10n = context.l10n;
     final spotiflac = context.isSpotiFLAC;
     return [
-      for (final tab in desktopDestinationTabs(
-        spotiflac: spotiflac,
-        showStore: showStore,
-      ))
+      for (final tab in desktopDestinationTabs(spotiflac: spotiflac))
         switch (tab) {
           ShellTab.home => DesktopDestination(
             tab: tab,
@@ -628,6 +614,16 @@ class _MainShellState extends ConsumerState<MainShell>
                 ? CupertinoIcons.square_stack_fill
                 : Icons.library_music,
             label: l10n.navLibrary,
+          ),
+          ShellTab.downloads => DesktopDestination(
+            tab: tab,
+            icon: spotiflac
+                ? CupertinoIcons.arrow_down_circle
+                : Icons.download_outlined,
+            selectedIcon: spotiflac
+                ? CupertinoIcons.arrow_down_circle_fill
+                : Icons.download,
+            label: l10n.libraryDownloads,
             badgeCount: queueCount,
           ),
           ShellTab.repository => DesktopDestination(
@@ -639,7 +635,6 @@ class _MainShellState extends ConsumerState<MainShell>
                 ? CupertinoIcons.square_grid_2x2_fill
                 : Icons.extension,
             label: l10n.navStore,
-            badgeCount: repoUpdatesCount,
           ),
           ShellTab.search => DesktopDestination(
             tab: tab,
@@ -781,11 +776,11 @@ class _MainShellState extends ConsumerState<MainShell>
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  NavigatorState? _navigatorForTab(int index, bool showStore) {
+  NavigatorState? _navigatorForTab(int index) {
     if (index == 0) return _homeTabNavigatorKey.currentState;
     if (index == 1) return _libraryTabNavigatorKey.currentState;
-    if (showStore && index == 2) return _repoTabNavigatorKey.currentState;
-    if (context.isSpotiFLAC && index == (showStore ? 3 : 2)) {
+    if (index == 2) return _downloadsTabNavigatorKey.currentState;
+    if (context.isSpotiFLAC && index == 3) {
       return _searchTabNavigatorKey.currentState;
     }
     return null;
@@ -817,19 +812,14 @@ class _MainShellState extends ConsumerState<MainShell>
     final queueState = ref.watch(
       downloadQueueProvider.select((s) => s.queuedCount),
     );
-    final showStore = ref.watch(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
     final heroAnimationsEnabled = ref.watch(
       settingsProvider.select((s) => s.heroAnimationsEnabled),
     );
     ShellNavigationService.syncState(
       currentTabIndex: _currentIndex,
-      showRepoTab: showStore,
+      showDownloadsTab: true,
+      showRepoTab: false,
       showSearchTab: context.isSpotiFLAC,
-    );
-    final repoUpdatesCount = ref.watch(
-      repoProvider.select((s) => s.updatesAvailableCount),
     );
 
     final tabs = <Widget>[
@@ -856,14 +846,13 @@ class _MainShellState extends ConsumerState<MainShell>
         heroAnimationsEnabled: heroAnimationsEnabled,
         child: _LibraryTabRoot(isTabActive: _currentIndex == 1),
       ),
-      if (showStore)
-        _TabNavigator(
-          key: const ValueKey('tab-repo'),
-          navigatorKey: _repoTabNavigatorKey,
-          observers: [_repoPreviewStopObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RepoTab(),
-        ),
+      _TabNavigator(
+        key: const ValueKey('tab-downloads'),
+        navigatorKey: _downloadsTabNavigatorKey,
+        observers: [_downloadsPreviewStopObserver],
+        heroAnimationsEnabled: heroAnimationsEnabled,
+        child: DownloadsTab(isTabActive: _currentIndex == 2),
+      ),
       if (!context.isSpotiFLAC) const SettingsTab(),
       if (context.isSpotiFLAC)
         _TabNavigator(
@@ -887,9 +876,20 @@ class _MainShellState extends ConsumerState<MainShell>
         label: l10n.navHome,
       ),
       NavigationDestination(
+        icon: AppIcon(
+          context.isSpotiFLAC
+              ? CupertinoIcons.square_stack_fill
+              : Icons.library_music_outlined,
+        ),
+        selectedIcon: SlidingIcon(
+          child: const AppIcon(Icons.library_music),
+        ),
+        label: l10n.navLibrary,
+      ),
+      NavigationDestination(
         icon: context.isSpotiFLAC
             ? SpotiFLACNavigationIcon(
-                icon: CupertinoIcons.square_stack_fill,
+                icon: CupertinoIcons.arrow_down_circle_fill,
                 badgeCount: queueState,
               )
             : AnimatedBadge(
@@ -897,7 +897,7 @@ class _MainShellState extends ConsumerState<MainShell>
                 child: Badge(
                   isLabelVisible: queueState > 0,
                   label: Text('$queueState'),
-                  child: const AppIcon(Icons.library_music_outlined),
+                  child: const AppIcon(Icons.download_outlined),
                 ),
               ),
         selectedIcon: SlidingIcon(
@@ -906,39 +906,12 @@ class _MainShellState extends ConsumerState<MainShell>
             child: Badge(
               isLabelVisible: queueState > 0,
               label: Text('$queueState'),
-              child: const AppIcon(Icons.library_music),
+              child: const AppIcon(Icons.download),
             ),
           ),
         ),
-        label: l10n.navLibrary,
+        label: l10n.libraryDownloads,
       ),
-      if (showStore)
-        NavigationDestination(
-          icon: context.isSpotiFLAC
-              ? SpotiFLACNavigationIcon(
-                  icon: CupertinoIcons.square_grid_2x2,
-                  badgeCount: repoUpdatesCount,
-                )
-              : AnimatedBadge(
-                  count: repoUpdatesCount,
-                  child: Badge(
-                    isLabelVisible: repoUpdatesCount > 0,
-                    label: Text('$repoUpdatesCount'),
-                    child: const AppIcon(Icons.extension_outlined),
-                  ),
-                ),
-          selectedIcon: BouncingIcon(
-            child: AnimatedBadge(
-              count: repoUpdatesCount,
-              child: Badge(
-                isLabelVisible: repoUpdatesCount > 0,
-                label: Text('$repoUpdatesCount'),
-                child: const AppIcon(Icons.extension),
-              ),
-            ),
-          ),
-          label: l10n.navStore,
-        ),
       if (!context.isSpotiFLAC)
         NavigationDestination(
           icon: const AppIcon(Icons.settings_outlined),
@@ -1036,12 +1009,10 @@ class _MainShellState extends ConsumerState<MainShell>
       // Desktop windows: a rail (Material) or source-list sidebar (SpotiFLAC)
       // with a persistent player; no bottom tabs or touch gestures.
       final spotiflac = context.isSpotiFLAC;
-      final selectedTab = _tabForIndex(selectedDestination, showStore);
+      final selectedTab = _tabForIndex(selectedDestination);
       final destinations = _desktopDestinations(
-        showStore: showStore,
         // SpotiFLAC shows the queue on its Downloads link instead.
         queueCount: spotiflac ? 0 : queueState,
-        repoUpdatesCount: repoUpdatesCount,
       );
       return DownloadQueueFeedback(
         child: Scaffold(
@@ -1193,11 +1164,17 @@ class _MainShellState extends ConsumerState<MainShell>
                   child: bottomBar,
                 );
               }
-              return ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  blendMode: BlendMode.src,
-                  child: bottomBar,
+              return RepaintBoundary(
+                child: BackdropGroup(
+                  child: GlassSurface(
+                    blurEnabled: ref.watch(backdropBlurEnabledProvider),
+                    radius: 0,
+                    strongTint: true,
+                    tintColor: settingsGroupColor(context),
+                    tintOpacity: 0.72,
+                    includeShadow: false,
+                    child: bottomBar,
+                  ),
                 ),
               );
             },
@@ -1205,7 +1182,7 @@ class _MainShellState extends ConsumerState<MainShell>
         ),
       ),
     );
-    return DownloadQueueFeedback(child: shell);
+    return DownloadQueueFeedback(child: PlayerExpandHost(child: shell));
   }
 }
 

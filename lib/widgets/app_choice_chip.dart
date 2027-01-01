@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:spotiflac/theme/app_motion.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
@@ -66,38 +69,76 @@ class AppChoiceChip extends StatelessWidget {
         visualDensity: visualDensity,
       );
     }
-    final scheme = Theme.of(context).colorScheme;
+    final apple = context.appleColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final selectedFill = singleChoice
+        ? apple.accentPrimary
+        : (dark ? apple.label : apple.label);
+    final selectedForeground = singleChoice
+        ? Colors.white
+        : apple.systemBackground;
     final foreground = onSelected == null
-        ? scheme.onSurfaceVariant
+        ? apple.tertiaryLabel
         : selected
-        ? scheme.primary
-        : scheme.onSurface;
+        ? selectedForeground
+        : apple.label;
+    final motion = AppMotion.appleSnappy(context);
     return Semantics(
       selected: selected,
-      child: CupertinoButton(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        borderRadius: BorderRadius.circular(24),
-        color: selected
-            ? scheme.primary.withValues(alpha: 0.12)
-            : SpotiFLACTheme.controlFill(context),
-        disabledColor: SpotiFLACTheme.controlFill(context, enabled: false),
-        onPressed: onSelected == null ? null : () => onSelected!(!selected),
-        child: DefaultTextStyle(
-          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-            color: foreground,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      button: true,
+      enabled: onSelected != null,
+      child: AnimatedContainer(
+        duration: motion.duration,
+        curve: motion.curve,
+        decoration: ShapeDecoration(
+          color: onSelected == null
+              ? apple.quaternarySystemFill
+              : selected
+              ? selectedFill
+              : apple.tertiarySystemFill,
+          shape: const StadiumBorder(),
+        ),
+        child: CupertinoButton(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          minimumSize: const Size(
+            AppTokens.minTouchTargetApple,
+            AppTokens.buttonHeightRegular,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[icon!, const SizedBox(width: 8)],
-              if (selected) ...[
-                Icon(CupertinoIcons.check_mark, size: 18, color: foreground),
-                const SizedBox(width: 8),
+          borderRadius: BorderRadius.circular(24),
+          color: Colors.transparent,
+          disabledColor: Colors.transparent,
+          onPressed: onSelected == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onSelected!(!selected);
+                },
+          child: DefaultTextStyle(
+            style: AppleMusicTypography.subhead(
+              context,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: foreground,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[icon!, const SizedBox(width: 8)],
+                if (selected) ...[
+                  Icon(CupertinoIcons.check_mark, size: 16, color: foreground),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(child: label),
+                if (count != null) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontFeatures: AppleMusicTypography.tabularFigures,
+                    ),
+                  ),
+                ],
               ],
-              Flexible(child: label),
-              if (count != null) ...[const SizedBox(width: 6), Text('$count')],
-            ],
+            ),
           ),
         ),
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
-import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
@@ -19,12 +18,8 @@ class KeyboardShortcutsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final showStore = ref.watch(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
     final tabs = desktopDestinationTabs(
       spotiflac: context.isSpotiFLAC,
-      showStore: showStore,
     );
 
     List<SingleActivator> keys(DesktopCommand command) => [
@@ -41,6 +36,7 @@ class KeyboardShortcutsPage extends ConsumerWidget {
     String tabLabel(ShellTab tab) => switch (tab) {
       ShellTab.home => l10n.navHome,
       ShellTab.library => l10n.navLibrary,
+      ShellTab.downloads => l10n.libraryDownloads,
       ShellTab.repository => l10n.navStore,
       ShellTab.search => l10n.spotiflacSearch,
       ShellTab.settings => l10n.navSettings,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -25,6 +26,7 @@ import 'package:spotiflac/utils/string_utils.dart';
 import 'package:spotiflac/widgets/audio_quality_badges.dart';
 import 'package:spotiflac/widgets/overflow_marquee.dart';
 import 'package:spotiflac/widgets/player_artwork.dart';
+import 'package:spotiflac/widgets/player_expand_host.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
 import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 
@@ -85,11 +87,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
   double _dragUp = 0;
   double _dragAcross = 0;
   bool _dragCancelled = false;
+  bool _trackingInteractiveExpand = false;
 
-  void _openNowPlaying() {
+  void _openNowPlaying({double initialValue = 0.0}) {
     Navigator.of(context, rootNavigator: true).push(
       NowPlayingRoute(
         child: const NowPlayingScreen(),
+        initialValue: initialValue,
         miniPlayerGeometry: context.isSpotiFLAC
             ? () {
                 if (!mounted) return null;
@@ -103,14 +107,74 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
     );
   }
 
-  // Opens on release rather than under the finger: pushing a route cancels
-  // every active pointer, so the drag could not keep steering the page.
+  void _onVerticalDragStart(
+    DragStartDetails details, {
+    required MediaItem mediaItem,
+    required Color surfaceColor,
+    required double cornerRadius,
+    required ColorScheme colorScheme,
+  }) {
+    _dragUp = 0;
+    _trackingInteractiveExpand = false;
+    final expandHost = PlayerExpandScope.maybeOf(context);
+    if (expandHost != null && !MediaQuery.disableAnimationsOf(context)) {
+      final surface = _bounds(_surfaceKey);
+      final artwork = _bounds(_artworkKey);
+      if (surface != null && artwork != null && !surface.isEmpty) {
+        _trackingInteractiveExpand = true;
+        expandHost.startExpand(
+          surfaceRect: surface,
+          artworkRect: artwork,
+          artworkChild: PlayerArtwork(
+            artUri: mediaItem.artUri?.toString(),
+            colorScheme: colorScheme,
+            cacheWidth: PlayerArtwork.transitionCacheWidth(context),
+            iconSize: 22,
+          ),
+          mediaItem: mediaItem,
+          surfaceColor: surfaceColor,
+          cornerRadius: cornerRadius,
+          onCommitOpen: () {
+            if (mounted) _openNowPlaying(initialValue: 1.0);
+          },
+        );
+      }
+    }
+  }
+
+  void _onVerticalDragUpdate(DragUpdateDetails details) {
+    final delta = details.primaryDelta ?? 0;
+    if (_trackingInteractiveExpand) {
+      PlayerExpandScope.maybeOf(context)?.updateDrag(delta);
+    } else {
+      _dragUp -= delta;
+    }
+  }
+
   void _onVerticalDragEnd(DragEndDetails details) {
+    if (_trackingInteractiveExpand) {
+      _trackingInteractiveExpand = false;
+      final expandHost = PlayerExpandScope.maybeOf(context);
+      if (_dragCancelled) {
+        expandHost?.cancelDrag();
+      } else {
+        expandHost?.endDrag(details.primaryVelocity ?? 0);
+      }
+      return;
+    }
     final travel = _dragUp;
     _dragUp = 0;
     final velocity = -(details.primaryVelocity ?? 0);
     if (!_dragCancelled && (velocity > 300 || (velocity >= 0 && travel > 48))) {
       _openNowPlaying();
+    }
+  }
+
+  void _onVerticalDragCancel() {
+    _dragUp = 0;
+    if (_trackingInteractiveExpand) {
+      _trackingInteractiveExpand = false;
+      PlayerExpandScope.maybeOf(context)?.cancelDrag();
     }
   }
 
@@ -164,6 +228,31 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
       }
     }
 
+    final tokens = context.tokens;
+    final artworkScaleSpec = AppMotion.artworkPlaybackSpec(context);
+    final isExpanding =
+        PlayerExpandScope.maybeOf(context)?.expandingMediaId == mediaItem.id;
+    final miniArt = AnimatedScale(
+      scale: isPlaying || isLoading ? 1.0 : AppMotion.artworkPausedScaleMini,
+      duration: artworkScaleSpec.duration,
+      curve: artworkScaleSpec.curve,
+      child: SizedBox(
+        width: tokens.coverMini,
+        height: tokens.coverMini,
+        child: Visibility(
+          visible: !isExpanding,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: PlayerArtwork(
+            artUri: mediaItem.artUri?.toString(),
+            colorScheme: colorScheme,
+            cacheWidth: 132,
+            iconSize: 22,
+          ),
+        ),
+      ),
+    );
     final surface = DecoratedBox(
       key: _surfaceKey,
       position: DecorationPosition.foreground,
@@ -182,8 +271,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
             : settingsGroupColor(context).withValues(alpha: 0.72),
         child: InkWell(
           onTap: _openNowPlaying,
+          splashFactory: spotiflac ? NoSplash.splashFactory : null,
+          highlightColor: spotiflac
+              ? context.appleColors.tertiarySystemFill
+              : null,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (!spotiflac)
                 _MiniPlayerProgress(
@@ -200,20 +294,19 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
                   children: [
                     Hero(
                       tag: kNowPlayingArtworkHeroTag,
-                      child: ClipRRect(
-                        key: _artworkKey,
-                        borderRadius: BorderRadius.circular(spotiflac ? 6 : 12),
-                        child: SizedBox(
-                          width: context.tokens.coverMini,
-                          height: context.tokens.coverMini,
-                          child: PlayerArtwork(
-                            artUri: mediaItem.artUri?.toString(),
-                            colorScheme: colorScheme,
-                            cacheWidth: 132,
-                            iconSize: 22,
-                          ),
-                        ),
-                      ),
+                      child: spotiflac
+                          ? ClipRSuperellipse(
+                              key: _artworkKey,
+                              borderRadius: BorderRadius.circular(
+                                tokens.radiusBadge,
+                              ),
+                              child: miniArt,
+                            )
+                          : ClipRRect(
+                              key: _artworkKey,
+                              borderRadius: BorderRadius.circular(12),
+                              child: miniArt,
+                            ),
                     ),
                     SizedBox(width: compact ? 8 : 12),
                     Expanded(
@@ -231,8 +324,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
                                     mediaItem.extras?['explicit'],
                                   ) ==
                                   true,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w600),
+                              style: spotiflac
+                                  ? AppleMusicTypography.subhead(
+                                      context,
+                                      color: colorScheme.onSurface,
+                                    ).copyWith(fontWeight: FontWeight.w600)
+                                  : Theme.of(context).textTheme.titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -242,19 +340,26 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
                             maxCycles: marqueeCycles,
                             child: Text(
                               mediaItem.artist ?? '',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: spotiflac
-                                        ? Color.lerp(
-                                            colorScheme.onSurfaceVariant,
-                                            colorScheme.onSurface,
-                                            colorScheme.brightness ==
-                                                    Brightness.dark
-                                                ? 0.7
-                                                : 0.6,
-                                          )
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
+                              style:
+                                  (spotiflac
+                                          ? AppleMusicTypography.footnote(
+                                              context,
+                                            )
+                                          : Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall)
+                                      ?.copyWith(
+                                        color: spotiflac
+                                            ? Color.lerp(
+                                                colorScheme.onSurfaceVariant,
+                                                colorScheme.onSurface,
+                                                colorScheme.brightness ==
+                                                        Brightness.dark
+                                                    ? 0.7
+                                                    : 0.6,
+                                              )
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -331,18 +436,29 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
         ),
       ),
     );
-    // Swiping up opens the full player; sideways swipes change tracks.
-    // Desktop has no touch gestures: a click opens the player instead.
+    // Swiping up expands interactively with the finger into Now Playing;
+    // sideways swipes change tracks.
+    final cornerRadius = compact ? 26.0 : 28.0;
+    final expandSurfaceColor = spotiflac
+        ? (Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF1C1C1E)
+              : Colors.white)
+        : settingsGroupColor(context);
     final swipeable = isDesktopPlatform
         ? surface
         : GestureDetector(
             // Measure from touch-down so the slop counts toward the swipe.
             dragStartBehavior: DragStartBehavior.down,
-            onVerticalDragStart: (_) => _dragUp = 0,
-            onVerticalDragUpdate: (details) =>
-                _dragUp -= details.primaryDelta ?? 0,
+            onVerticalDragStart: (details) => _onVerticalDragStart(
+              details,
+              mediaItem: mediaItem,
+              surfaceColor: expandSurfaceColor,
+              cornerRadius: cornerRadius,
+              colorScheme: colorScheme,
+            ),
+            onVerticalDragUpdate: _onVerticalDragUpdate,
             onVerticalDragEnd: _onVerticalDragEnd,
-            onVerticalDragCancel: () => _dragUp = 0,
+            onVerticalDragCancel: _onVerticalDragCancel,
             onHorizontalDragStart: (_) => _dragAcross = 0,
             onHorizontalDragUpdate: (details) =>
                 _dragAcross += details.primaryDelta ?? 0,
@@ -359,6 +475,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
         ? Padding(
             padding: EdgeInsets.only(bottom: widget.bottomPadding),
             child: SpotiFLACGlass.navigation(
+              radius: compact ? 26 : 28,
               strongTint: true,
               tintOpacity: SpotiFLACTheme.chromeOpacity(context),
               blurEnabled: ref.watch(spotiflacBlurEnabledProvider),

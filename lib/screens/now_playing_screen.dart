@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart'
+    show HapticFeedback, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:spotiflac/controllers/player_metadata_controller.dart';
@@ -14,8 +15,8 @@ import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/routes/now_playing_route.dart';
 import 'package:spotiflac/screens/downloaded_album_screen.dart';
-import 'package:spotiflac/screens/local_album_screen.dart';
 import 'package:spotiflac/screens/equalizer_screen.dart';
+import 'package:spotiflac/screens/local_album_screen.dart';
 import 'package:spotiflac/screens/lyrics_share_screen.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/theme/player_artwork_theme.dart';
@@ -428,8 +429,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           width: 36,
                           height: 5,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(3),
+                            color: Colors.white.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(2.5),
                           ),
                         ),
                       )
@@ -557,6 +558,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 isSelected: _showsPage(1),
                                 color: Colors.white,
                                 style: IconButton.styleFrom(
+                                  minimumSize: const Size.square(44),
+                                  splashFactory: NoSplash.splashFactory,
                                   backgroundColor: _showsPage(1)
                                       ? Colors.white.withValues(alpha: 0.16)
                                       : Colors.transparent,
@@ -564,7 +567,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 icon: const AppIcon(
                                   CupertinoIcons.quote_bubble,
                                 ),
-                                onPressed: _toggleSpotiFLACLyrics,
+                                onPressed: () {
+                                  HapticFeedback.selectionClick();
+                                  _toggleSpotiFLACLyrics();
+                                },
                               ),
                               AudioOutputButton(
                                 color: Colors.white,
@@ -579,14 +585,17 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 color: Colors.white,
                                 isSelected: _showsPage(2),
                                 style: IconButton.styleFrom(
+                                  minimumSize: const Size.square(44),
+                                  splashFactory: NoSplash.splashFactory,
                                   backgroundColor: _showsPage(2)
                                       ? Colors.white.withValues(alpha: 0.16)
                                       : Colors.transparent,
                                 ),
                                 icon: const AppIcon(CupertinoIcons.list_bullet),
-                                onPressed: () => _setSpotiFLACPage(
-                                  _currentPage == 2 ? 0 : 2,
-                                ),
+                                onPressed: () {
+                                  HapticFeedback.selectionClick();
+                                  _setSpotiFLACPage(_currentPage == 2 ? 0 : 2);
+                                },
                               ),
                             ],
                           ),

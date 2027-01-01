@@ -197,10 +197,17 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: _buildOptionsHeaderCover(colorScheme),
-                    ),
+                    context.isSpotiFLAC
+                        ? ClipRSuperellipse(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusThumb,
+                            ),
+                            child: _buildOptionsHeaderCover(colorScheme),
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: _buildOptionsHeaderCover(colorScheme),
+                          ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -210,16 +217,32 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
                             trackName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(sheetContext).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
+                            style: context.isSpotiFLAC
+                                ? AppleMusicTypography.headline(
+                                    sheetContext,
+                                  ).copyWith(
+                                    color: sheetContext.appleColors.label,
+                                  )
+                                : Theme.of(sheetContext).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             artistName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(sheetContext).textTheme.bodyMedium
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
+                            style: context.isSpotiFLAC
+                                ? AppleMusicTypography.subhead(
+                                    sheetContext,
+                                  ).copyWith(
+                                    color:
+                                        sheetContext.appleColors.secondaryLabel,
+                                  )
+                                : Theme.of(
+                                    sheetContext,
+                                  ).textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                           ),
                         ],
                       ),
@@ -228,8 +251,13 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
                 ),
               ),
               Divider(
-                height: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                height: context.isSpotiFLAC ? context.tokens.hairlineWidth : 1,
+                thickness: context.isSpotiFLAC
+                    ? context.tokens.hairlineWidth
+                    : null,
+                color: context.isSpotiFLAC
+                    ? context.appleColors.separator
+                    : colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
               const SizedBox(height: 8),
               Builder(

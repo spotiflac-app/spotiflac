@@ -104,9 +104,9 @@ class PlayerLyricsSection extends ConsumerWidget {
         if (metadata.canSearchOnline) ...[
           const SizedBox(height: 16),
           ExpressiveButton(
-            tonal: true,
+            tonal: !context.isSpotiFLAC,
             onPressed: metadata.searchOnline,
-            icon: const Icon(Icons.manage_search),
+            icon: AppIcon.adaptive(Icons.manage_search),
             child: Text(context.l10n.nowPlayingSearchLyricsOnline),
           ),
         ],
@@ -154,10 +154,11 @@ class PlayerLyricsSection extends ConsumerWidget {
             child: LyricsTextScale(
               child: Text(
                 metadata.lyrics.plainText,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  height: 1.6,
-                  color: colorScheme.onSurface,
-                ),
+                style:
+                    (context.isSpotiFLAC
+                            ? AppleMusicTypography.title3(context)
+                            : Theme.of(context).textTheme.titleMedium)
+                        ?.copyWith(height: 1.6, color: colorScheme.onSurface),
                 textAlign: TextAlign.center,
               ),
             ),

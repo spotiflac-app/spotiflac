@@ -890,10 +890,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // As in Music, the library scope waits for words without recents or
     // Browse.
     final showLibraryPrompt = _searchingLibrary && !hasSearchInput;
-    final sectionMotion = AppMotion.spatial(
-      context,
-      const AppMotionSpec(Duration(milliseconds: 250), Curves.easeOut),
-    );
+    final sectionMotion = context.isSpotiFLAC
+        ? AppMotion.appleSmooth(context)
+        : AppMotion.spatial(
+            context,
+            const AppMotionSpec(Duration(milliseconds: 250), Curves.easeOut),
+          );
     // Without a feed, Home gathers the player, shortcuts and Library shelves.
     final showHomeSections =
         _showsHome && !showFeedSurface && !showEmptyHomeState;
@@ -1121,10 +1123,14 @@ class _HomeTabState extends ConsumerState<HomeTab>
               Text(
                 context.l10n.searchLibraryPrompt,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: context.isSpotiFLAC
+                    ? AppleMusicTypography.title3(
+                        context,
+                      ).copyWith(color: context.appleColors.secondaryLabel)
+                    : Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
               ),
             ],
           ),
@@ -1158,7 +1164,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
           ? context.l10n.spotiflacSearch
           : greeting ?? context.l10n.homeTitle,
       // The desktop sidebar's account row already opens the profile.
-      actions: context.isSpotiFLAC && _showsHome && !isDesktopPlatform
+      actions: _showsHome && !isDesktopPlatform
           ? const [HomeProfileButton()]
           : null,
     );

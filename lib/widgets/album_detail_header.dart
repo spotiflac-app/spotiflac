@@ -7,13 +7,16 @@ import 'package:flutter/rendering.dart' show RenderProxySliver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
+import 'package:spotiflac/theme/apple_glass.dart';
 import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/cover_palette.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
+import 'package:spotiflac/theme/player_artwork_theme.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
-import 'package:spotiflac/widgets/spotiflac_chrome.dart';
+import 'package:spotiflac/widgets/app_press_scale.dart';
+import 'package:spotiflac/widgets/glass_surface.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
 import 'package:spotiflac/widgets/app_icon_button.dart';
 import 'package:spotiflac/widgets/expressive_button.dart';
@@ -139,6 +142,7 @@ class AlbumDetailHeader extends StatelessWidget {
       return [this];
     }
     final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final edgeInset = detailHeaderEdgeInset(context);
     final screenSize = MediaQuery.sizeOf(context);
     // Landscape tablets are short: the artwork also yields to the height so
@@ -150,20 +154,28 @@ class AlbumDetailHeader extends StatelessWidget {
     final details = _buildSpotiFLACDetails(context);
     Widget toolbar({bool collapsed = true}) => SliverAppBar(
       pinned: true,
-      backgroundColor: collapsed ? scheme.surface : Colors.transparent,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      flexibleSpace: collapsed
+          ? DecoratedBox(
+              decoration: AppleGlass.scrollEdgeFrostDecoration(
+                context,
+                top: true,
+              ),
+            )
+          : null,
       title: AnimatedOpacity(
         opacity:
             showTitleInAppBar || appBarTitle != null || (immersive && collapsed)
             ? 1
             : 0,
-        duration: const Duration(milliseconds: 180),
+        duration: tokens.motionFast,
         child: Text(
           appBarTitle ?? title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          style: AppleMusicTypography.headline(context),
         ),
       ),
       leadingWidth: kToolbarHeight + edgeInset,
@@ -266,57 +278,57 @@ class AlbumDetailHeader extends StatelessWidget {
         backgroundColor: backgroundColor,
       );
 
-  Widget _buildSpotiFLACDetails(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(20, immersive ? 0 : 20, 20, 28),
-    child: Column(
-      children: [
-        if (!immersive)
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 280),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.16),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+  Widget _buildSpotiFLACDetails(BuildContext context) {
+    final tokens = context.tokens;
+    final brightness = Theme.of(context).brightness;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppTokens.marginEditorial,
+        immersive ? 0 : AppTokens.marginEditorial,
+        AppTokens.marginEditorial,
+        tokens.gapSection,
+      ),
+      child: Column(
+        children: [
+          if (!immersive)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: tokens.superellipseCover,
+                    shadows: AppleGlass.ambientShadow(brightness),
+                  ),
+                  child: ClipRSuperellipse(
+                    borderRadius: tokens.borderRadiusCover,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) =>
+                          coverBuilder!(context, constraints.maxWidth),
                     ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) =>
-                        coverBuilder!(context, constraints.maxWidth),
                   ),
                 ),
               ),
             ),
+          if (!immersive) const SizedBox(height: 22),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppleMusicTypography.title2(context),
           ),
-        if (!immersive) const SizedBox(height: 22),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (subtitle != null) ...[const SizedBox(height: 5), subtitle!],
-        if (meta != null) ...[const SizedBox(height: 5), meta!],
-        if (actions != null) ...[
-          SizedBox(height: immersive ? 16 : 24),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: actions!,
-          ),
+          if (subtitle != null) ...[const SizedBox(height: 5), subtitle!],
+          if (meta != null) ...[const SizedBox(height: 5), meta!],
+          if (actions != null) ...[
+            SizedBox(height: immersive ? 16 : 24),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: actions!,
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _buildAppBar(BuildContext context, ColorScheme headerScheme) {
     final tokens = context.tokens;
@@ -647,15 +659,16 @@ class AlbumPlayActions extends StatelessWidget {
       return Row(
         children: [
           Expanded(
-            child: HeaderFilledButton(
+            child: _SpotiFLACHeaderButton(
               icon: isPlaying
                   ? CupertinoIcons.pause_fill
                   : CupertinoIcons.play_fill,
               label: playLabel,
               onPressed: onPlay,
+              prominent: true,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppTokens.controlGapBezeled),
           Expanded(
             child: _SpotiFLACHeaderButton(
               icon: CupertinoIcons.shuffle,
@@ -877,6 +890,7 @@ class HeaderCircleButton extends ConsumerWidget {
         );
       }
       final blurEnabled = ref.watch(spotiflacBlurEnabledProvider);
+      final bright = PlayerArtworkTheme.isBrightFor(null, scheme.brightness);
       final button = IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
@@ -885,23 +899,30 @@ class HeaderCircleButton extends ConsumerWidget {
           minimumSize: Size.square(buttonSize ?? 44),
           // Keep the glass circle at the button's size for the pointer.
           tapTargetSize: desktop ? MaterialTapTargetSize.shrinkWrap : null,
-          foregroundColor: iconColor ?? scheme.onSurface,
+          foregroundColor:
+              iconColor ??
+              (bright && glassTintColor == null
+                  ? context.appleColors.label
+                  : scheme.onSurface),
         ),
       );
       return Center(
         widthFactor: 1,
-        child: SpotiFLACGlass.navigation(
-          radius: (buttonSize ?? 48) / 2,
-          tintColor:
-              glassTintColor ??
-              (scheme.brightness == Brightness.dark
-                  ? Colors.black
-                  : Colors.white),
-          tintOpacity:
-              glassTintOpacity ??
-              (scheme.brightness == Brightness.dark ? 0.45 : 0.55),
-          blurEnabled: blurEnabled,
-          child: button,
+        child: AppPressScale(
+          enabled: onPressed != null,
+          child: GlassSurface.button(
+            radius: (buttonSize ?? 48) / 2,
+            tintColor:
+                glassTintColor ??
+                (scheme.brightness == Brightness.dark
+                    ? AppleGlassMetrics.darkRegularTint
+                    : AppleGlassMetrics.lightRegularTint),
+            tintOpacity:
+                glassTintOpacity ??
+                (scheme.brightness == Brightness.dark ? 0.45 : 0.65),
+            blurEnabled: blurEnabled,
+            child: button,
+          ),
         ),
       );
     }
@@ -939,21 +960,21 @@ class _SpotiFLACHeaderButton extends StatelessWidget {
         ? scheme.onSurfaceVariant
         : filled
         ? scheme.onPrimary
-        : scheme.primary;
+        : scheme.onSurface;
     return ConstrainedBox(
       constraints: desktop
           ? const BoxConstraints(minHeight: 36, maxHeight: 36, minWidth: 130)
-          : const BoxConstraints(minHeight: 50),
+          : const BoxConstraints(minHeight: 48, maxHeight: 50),
       child: CupertinoButton(
         padding: desktop
             ? const EdgeInsets.symmetric(horizontal: 18)
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        minimumSize: desktop ? const Size(130, 36) : null,
-        borderRadius: BorderRadius.circular(desktop ? 18 : 28),
+        minimumSize: desktop ? const Size(130, 36) : const Size(0, 48),
+        borderRadius: BorderRadius.circular(desktop ? 18 : 25),
         color: filled
             ? scheme.primary
             : scheme.onSurface.withValues(
-                alpha: scheme.brightness == Brightness.dark ? 0.10 : 0.06,
+                alpha: scheme.brightness == Brightness.dark ? 0.14 : 0.08,
               ),
         onPressed: onPressed,
         child: Row(
@@ -1029,7 +1050,7 @@ class HeaderMetaItem extends StatelessWidget {
     final desktop = isDesktopPlatform;
     final textStyle = TextStyle(
       color: context.isSpotiFLAC || desktop
-          ? scheme.onSurfaceVariant
+          ? context.appleColors.secondaryLabel
           : scheme.onSurface,
       fontSize: desktop && context.isSpotiFLAC ? 12 : 13,
       fontWeight: desktop ? FontWeight.w600 : FontWeight.w500,

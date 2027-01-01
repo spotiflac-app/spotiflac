@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/services/app_remote_config_service.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_alert_dialog.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
 import 'package:spotiflac/widgets/app_icon_button.dart';
@@ -86,7 +88,11 @@ class AppAnnouncementDialog extends StatelessWidget {
           children: [
             AppIcon(
               isUrgent ? Icons.priority_high_rounded : Icons.campaign_rounded,
-              color: isUrgent ? colorScheme.error : colorScheme.primary,
+              color: context.isSpotiFLAC
+                  ? (isUrgent
+                        ? context.appleColors.destructive
+                        : context.appleColors.accentPrimary)
+                  : (isUrgent ? colorScheme.error : colorScheme.primary),
             ),
             const SizedBox(width: 12),
             Expanded(

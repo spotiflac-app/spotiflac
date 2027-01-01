@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/widgets/discard_changes_dialog.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
@@ -118,17 +120,31 @@ class _DownloadFallbackExtensionsPageState
                   padding: EdgeInsets.symmetric(horizontal: 16 + wideInset),
                   child: Container(
                     padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.4,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    decoration: context.isSpotiFLAC
+                        ? ShapeDecoration(
+                            color: context
+                                .appleColors
+                                .secondarySystemGroupedBackground,
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusCard,
+                              ),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                     child: Text(
                       context.l10n.extensionsNoDownloadProvider,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: context.isSpotiFLAC
+                          ? AppleMusicTypography.subhead(context).copyWith(
+                              color: context.appleColors.secondaryLabel,
+                            )
+                          : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                     ),
                   ),
                 ),

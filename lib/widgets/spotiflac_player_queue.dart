@@ -1,10 +1,13 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/player_artwork.dart';
 import 'package:spotiflac/widgets/player_queue_dismissible.dart';
 
@@ -61,16 +64,19 @@ class SpotiFLACPlayerQueue extends ConsumerWidget {
           message: label,
           child: FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.white.withValues(
-                alpha: selected ? 0.3 : 0.12,
-              ),
-              foregroundColor: Colors.white,
+              backgroundColor: selected
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.14),
+              foregroundColor: selected ? Colors.black : Colors.white,
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               shape: const StadiumBorder(),
             ),
-            onPressed: onPressed,
-            child: Icon(icon, semanticLabel: label, size: 24),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              onPressed();
+            },
+            child: Icon(icon, semanticLabel: label, size: 22),
           ),
         ),
       ),
@@ -142,13 +148,17 @@ class SpotiFLACPlayerQueue extends ConsumerWidget {
                     children: [
                       Text(
                         context.l10n.spotiflacContinuePlaying,
-                        style: type.titleLarge?.copyWith(color: Colors.white),
+                        style: AppleMusicTypography.headline(
+                          context,
+                          color: Colors.white,
+                        ),
                       ),
                       if (autoplay &&
                           playback.repeat == AudioServiceRepeatMode.none)
                         Text(
                           context.l10n.autoplayFromLibrary,
-                          style: type.bodySmall?.copyWith(
+                          style: AppleMusicTypography.footnote(
+                            context,
                             color: Colors.white70,
                           ),
                         ),
@@ -174,11 +184,14 @@ class SpotiFLACPlayerQueue extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             sliver: SliverReorderableList(
               itemCount: count,
-              onReorderItem: (oldIndex, newIndex) =>
-                  controller.moveQueueItem(start + oldIndex, start + newIndex),
+              onReorderItem: (oldIndex, newIndex) {
+                HapticFeedback.selectionClick();
+                controller.moveQueueItem(start + oldIndex, start + newIndex);
+              },
               proxyDecorator: (child, index, animation) => Material(
                 color: colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
+                shape: context.tokens.superellipseCard,
+                clipBehavior: Clip.antiAlias,
                 child: child,
               ),
               itemBuilder: (context, index) {
@@ -189,14 +202,16 @@ class SpotiFLACPlayerQueue extends ConsumerWidget {
                   child: ListTile(
                     contentPadding: const EdgeInsetsDirectional.only(start: 12),
                     minVerticalPadding: 6,
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
+                    leading: ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(
+                        context.tokens.radiusBadge,
+                      ),
                       child: SizedBox.square(
-                        dimension: 40,
+                        dimension: 44,
                         child: PlayerArtwork(
                           artUri: item.artUri?.toString(),
                           colorScheme: colorScheme,
-                          cacheWidth: 120,
+                          cacheWidth: 132,
                           iconSize: 22,
                         ),
                       ),
@@ -205,13 +220,19 @@ class SpotiFLACPlayerQueue extends ConsumerWidget {
                       item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: type.bodyLarge?.copyWith(color: Colors.white),
+                      style: AppleMusicTypography.body(
+                        context,
+                        color: Colors.white,
+                      ),
                     ),
                     subtitle: Text(
                       item.artist ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: type.bodySmall?.copyWith(color: Colors.white70),
+                      style: AppleMusicTypography.footnote(
+                        context,
+                        color: Colors.white70,
+                      ),
                     ),
                     trailing: ReorderableDragStartListener(
                       index: index,

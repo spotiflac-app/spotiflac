@@ -1273,6 +1273,14 @@ extension _QueueTabFilterWidgets on _QueueTabState {
     required AlbumCompleteness? completeness,
     required String? completenessLabel,
   }) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final cardBorderRadius = BorderRadius.circular(context.tokens.radiusCard);
+    final cover = coverWidget ?? _albumPlaceholder(colorScheme);
+    final effectiveBadgeColor = isApple
+        ? apple.secondarySystemBackground.withValues(alpha: 0.92)
+        : badgeColor;
+    final effectiveBadgeTextColor = isApple ? apple.label : badgeTextColor;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -1281,10 +1289,16 @@ extension _QueueTabFilterWidgets on _QueueTabState {
           Expanded(
             child: Stack(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: coverWidget ?? _albumPlaceholder(colorScheme),
-                ),
+                if (isApple)
+                  ClipRSuperellipse(
+                    borderRadius: cardBorderRadius,
+                    child: cover,
+                  )
+                else
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: cover,
+                  ),
                 PositionedDirectional(
                   end: 8,
                   bottom: 8,
@@ -1297,22 +1311,43 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                         horizontal: 8,
                         vertical: 4,
                       ),
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: isApple
+                          ? ShapeDecoration(
+                              color: effectiveBadgeColor,
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: cardBorderRadius,
+                              ),
+                            )
+                          : BoxDecoration(
+                              color: badgeColor,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AppIcon(badgeIcon, size: 12, color: badgeTextColor),
+                          AppIcon(
+                            badgeIcon,
+                            size: 12,
+                            color: effectiveBadgeTextColor,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             completeness?.badge ?? '$trackCount',
-                            style: TextStyle(
-                              color: badgeTextColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: isApple
+                                ? AppleMusicTypography.caption1(
+                                    context,
+                                  ).copyWith(
+                                    color: effectiveBadgeTextColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  )
+                                : TextStyle(
+                                    color: badgeTextColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                           ),
                         ],
                       ),
@@ -1331,18 +1366,26 @@ extension _QueueTabFilterWidgets on _QueueTabState {
             albumName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            style: isApple
+                ? AppleMusicTypography.subhead(
+                    context,
+                  ).copyWith(fontWeight: FontWeight.w600, color: apple.label)
+                : Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           ClickableArtistName(
             artistName: artistName,
             coverUrl: coverUrl,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: isApple
+                ? AppleMusicTypography.footnote(
+                    context,
+                  ).copyWith(color: apple.secondaryLabel)
+                : Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
           ),
         ],
       ),

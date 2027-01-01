@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
+import 'package:spotiflac/widgets/app_press_scale.dart';
 
 enum _AppIconButtonVariant { standard, filled, tonal, outlined }
 
@@ -106,7 +109,16 @@ class AppIconButton extends StatelessWidget {
         ? null
         : symbolIconWidget(this.selectedIcon!);
     if (!materialExpressiveEnabled(context) || _keepsMaterialLayout) {
-      return switch (_variant) {
+      final effectiveStyle = context.isSpotiFLAC && !_keepsMaterialLayout
+          ? ButtonStyle(
+              minimumSize: const WidgetStatePropertyAll(Size.square(44)),
+              splashFactory: NoSplash.splashFactory,
+              overlayColor: WidgetStatePropertyAll(
+                context.appleColors.tertiarySystemFill,
+              ),
+            ).merge(style)
+          : style;
+      final button = switch (_variant) {
         _AppIconButtonVariant.standard => IconButton(
           icon: icon,
           selectedIcon: selectedIcon,
@@ -115,7 +127,7 @@ class AppIconButton extends StatelessWidget {
           color: color,
           iconSize: iconSize,
           isSelected: isSelected,
-          style: style,
+          style: effectiveStyle,
           padding: padding,
           constraints: constraints,
           visualDensity: visualDensity,
@@ -128,7 +140,7 @@ class AppIconButton extends StatelessWidget {
           color: color,
           iconSize: iconSize,
           isSelected: isSelected,
-          style: style,
+          style: effectiveStyle,
           padding: padding,
           constraints: constraints,
           visualDensity: visualDensity,
@@ -141,7 +153,7 @@ class AppIconButton extends StatelessWidget {
           color: color,
           iconSize: iconSize,
           isSelected: isSelected,
-          style: style,
+          style: effectiveStyle,
           padding: padding,
           constraints: constraints,
           visualDensity: visualDensity,
@@ -154,12 +166,13 @@ class AppIconButton extends StatelessWidget {
           color: color,
           iconSize: iconSize,
           isSelected: isSelected,
-          style: style,
+          style: effectiveStyle,
           padding: padding,
           constraints: constraints,
           visualDensity: visualDensity,
         ),
       };
+      return AppPressScale(enabled: onPressed != null, child: button);
     }
     final enabledColor = color;
     final foreground =

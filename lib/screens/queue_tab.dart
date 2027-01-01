@@ -52,6 +52,7 @@ import 'package:spotiflac/widgets/library_fast_scroller.dart';
 import 'package:spotiflac/widgets/player_artwork.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
+import 'package:spotiflac/utils/audio_format_utils.dart';
 import 'package:spotiflac/utils/audio_quality_badge_policy.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
 import 'package:spotiflac/utils/file_access.dart';
@@ -122,8 +123,14 @@ const _historyItemForCompletionBridge = CompletionBridgeTracker.historyItemFor;
 class QueueTab extends ConsumerStatefulWidget {
   final String? librarySection;
   final bool isTabActive;
+  final List<Widget>? downloadsHeaderSlivers;
 
-  const QueueTab({super.key, this.librarySection, this.isTabActive = true});
+  const QueueTab({
+    super.key,
+    this.librarySection,
+    this.isTabActive = true,
+    this.downloadsHeaderSlivers,
+  });
 
   @override
   ConsumerState<QueueTab> createState() => _QueueTabState();
@@ -546,10 +553,17 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       final ids = ref.watch(
         downloadQueueLookupProvider.select((s) => s.notCompletedItemIds),
       );
+      final isProcessing = ref.watch(
+        downloadQueueProvider.select((s) => s.isProcessing),
+      );
       final colors = Theme.of(context).colorScheme;
+      final headerSlivers = widget.downloadsHeaderSlivers;
       return CustomScrollView(
         slivers: [
-          AppSliverHeader.page(title: context.l10n.libraryDownloads),
+          if (headerSlivers != null)
+            ...headerSlivers
+          else
+            AppSliverHeader.page(title: context.l10n.libraryDownloads),
           _buildQueueHeaderSliver(context, colors),
           // The rows share the header's centered column on wide windows.
           SliverPadding(
@@ -568,10 +582,29 @@ class _QueueTabState extends ConsumerState<QueueTab> {
               ),
             ),
           ),
-          if (ids.isEmpty)
+          if (ids.isEmpty && isProcessing)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: Text(context.l10n.libraryNoActiveDownloads)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16 + wideListInset(context),
+                ),
+                child: const TrackListSkeleton(showCoverHeader: false),
+              ),
+            )
+          else if (ids.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                icon: Icons.downloading_rounded,
+                title: context.l10n.libraryNoActiveDownloads,
+                message: context.l10n.queueEmptyHistorySubtitle,
+                action: ExpressiveButton(
+                  onPressed: ShellNavigationService.requestSearch,
+                  icon: const Icon(Icons.search),
+                  child: Text(context.l10n.navHome),
+                ),
+              ),
             ),
           const NavBarSliverSpacer(),
         ],

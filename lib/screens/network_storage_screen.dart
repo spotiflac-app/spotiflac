@@ -1099,21 +1099,26 @@ class _NetworkMessage extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.isSpotiFLAC
-                        ? SpotiFLACTheme.controlFill(context)
-                        : scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(
-                      context.isSpotiFLAC ? 16 : 24,
-                    ),
-                  ),
+                  decoration: context.isSpotiFLAC
+                      ? ShapeDecoration(
+                          color: context.appleColors.secondarySystemBackground,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusCard,
+                            ),
+                          ),
+                        )
+                      : BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Icon(
                       icon,
                       size: 32,
                       color: context.isSpotiFLAC
-                          ? scheme.primary
+                          ? context.appleColors.accentPrimary
                           : scheme.onSecondaryContainer,
                     ),
                   ),

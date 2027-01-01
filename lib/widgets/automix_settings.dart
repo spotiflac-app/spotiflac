@@ -99,7 +99,12 @@ class _AutoMixSettingsState extends ConsumerState<AutoMixSettings> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (context.isSpotiFLAC)
-              Text('$label: $valueLabel')
+              Text(
+                '$label: $valueLabel',
+                style: AppleMusicTypography.subhead(
+                  context,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              )
             else
               SliderValueHeader(
                 title: label,

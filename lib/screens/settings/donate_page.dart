@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:spotiflac/services/app_remote_config_service.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/widgets/app_content_card.dart';
@@ -476,6 +477,8 @@ class _DonateMethodItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Every method shares the icon container role; the glyph identifies it.
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return InkWell(
       onTap: () => _handleTap(context),
       child: Padding(
@@ -485,12 +488,24 @@ class _DonateMethodItem extends StatelessWidget {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(
-                color: colorScheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              decoration: isApple
+                  ? ShapeDecoration(
+                      color: apple.tertiarySystemFill,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(
+                          context.tokens.radiusControl,
+                        ),
+                      ),
+                    )
+                  : BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
               child: Center(
-                child: _methodIcon(method, colorScheme.onSecondaryContainer),
+                child: _methodIcon(
+                  method,
+                  isApple ? apple.label : colorScheme.onSecondaryContainer,
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -500,20 +515,35 @@ class _DonateMethodItem extends StatelessWidget {
                 children: [
                   Text(
                     method.title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
+                    style: isApple
+                        ? AppleMusicTypography.subhead(context).copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: apple.label,
+                          )
+                        : Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     method.subtitle.isEmpty
                         ? method.walletAddress ?? method.url ?? ''
                         : method.subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: method.isWallet ? 11 : null,
-                    ),
+                    style: isApple
+                        ? (method.isWallet
+                                  ? AppleMusicTypography.caption1(context)
+                                  : AppleMusicTypography.footnote(context))
+                              .copyWith(
+                                color: apple.secondaryLabel,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              )
+                        : Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: method.isWallet ? 11 : null,
+                          ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -522,7 +552,9 @@ class _DonateMethodItem extends StatelessWidget {
             AppIcon(
               method.isWallet ? Icons.copy_rounded : Icons.open_in_new,
               size: 18,
-              color: colorScheme.onSurfaceVariant,
+              color: isApple
+                  ? apple.tertiaryLabel
+                  : colorScheme.onSurfaceVariant,
             ),
           ],
         ),

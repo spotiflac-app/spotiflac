@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/weekly_releases_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/clickable_metadata.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
@@ -115,36 +117,75 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                               child: Text(context.l10n.weeklyReleasesEmpty),
                             ),
                           ),
-                        SliverList.list(
-                          children: [
-                            for (final release in releases)
-                              ListTile(
-                                leading: release.coverUrl == null
-                                    ? const SizedBox(
-                                        width: 56,
-                                        height: 56,
-                                        child: Icon(Icons.album_outlined),
-                                      )
-                                    : CachedCoverImage(
+                        SliverList.separated(
+                          itemCount: releases.length,
+                          separatorBuilder: (_, _) => context.isSpotiFLAC
+                              ? Divider(
+                                  height: context.tokens.hairlineWidth,
+                                  thickness: context.tokens.hairlineWidth,
+                                  indent: 72,
+                                  color: context.appleColors.separator,
+                                )
+                              : const SizedBox.shrink(),
+                          itemBuilder: (context, index) {
+                            final release = releases[index];
+                            final isApple = context.isSpotiFLAC;
+                            final apple = context.appleColors;
+                            return ListTile(
+                              leading: release.coverUrl == null
+                                  ? const SizedBox(
+                                      width: 56,
+                                      height: 56,
+                                      child: Icon(Icons.album_outlined),
+                                    )
+                                  : isApple
+                                  ? ClipRSuperellipse(
+                                      borderRadius: BorderRadius.circular(
+                                        context.tokens.radiusThumb,
+                                      ),
+                                      child: CachedCoverImage(
                                         imageUrl: release.coverUrl!,
                                         width: 56,
                                         height: 56,
-                                        borderRadius: BorderRadius.circular(8),
                                       ),
-                                title: Text(release.name),
-                                subtitle: Text(
-                                  '${release.artist}\n${DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(release.date)}',
-                                ),
-                                onTap: () => navigateToAlbum(
-                                  context,
-                                  albumName: release.name,
-                                  albumId: release.id,
-                                  artistName: release.artist,
-                                  coverUrl: release.coverUrl,
-                                  extensionId: release.providerId,
-                                ),
+                                    )
+                                  : CachedCoverImage(
+                                      imageUrl: release.coverUrl!,
+                                      width: 56,
+                                      height: 56,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                              title: Text(
+                                release.name,
+                                style: isApple
+                                    ? AppleMusicTypography.body(
+                                        context,
+                                      ).copyWith(color: apple.label)
+                                    : null,
                               ),
-                          ],
+                              subtitle: Text(
+                                '${release.artist}\n${DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(release.date)}',
+                                style: isApple
+                                    ? AppleMusicTypography.footnote(
+                                        context,
+                                      ).copyWith(
+                                        color: apple.secondaryLabel,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      )
+                                    : null,
+                              ),
+                              onTap: () => navigateToAlbum(
+                                context,
+                                albumName: release.name,
+                                albumId: release.id,
+                                artistName: release.artist,
+                                coverUrl: release.coverUrl,
+                                extensionId: release.providerId,
+                              ),
+                            );
+                          },
                         ),
                       ];
                     },

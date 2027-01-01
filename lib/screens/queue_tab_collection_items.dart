@@ -37,10 +37,16 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
         cover: cover,
         overlays: [
           if (isDownloading || isFinalizing || isQueued)
-            ClipRRect(
-              borderRadius: radius,
-              child: ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
-            ),
+            if (context.isSpotiFLAC)
+              ClipRSuperellipse(
+                borderRadius: radius,
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
+              )
+            else
+              ClipRRect(
+                borderRadius: radius,
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
+              ),
           if (isDownloading || isFinalizing || isQueued)
             Center(
               child: isDownloading && progress > 0
@@ -65,6 +71,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
@@ -87,12 +94,16 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: colorScheme.errorContainer,
+                  color: context.isSpotiFLAC
+                      ? context.appleColors.destructive.withValues(alpha: 0.16)
+                      : colorScheme.errorContainer,
                   shape: BoxShape.circle,
                 ),
                 child: AppIcon(
                   Icons.error_outline,
-                  color: colorScheme.error,
+                  color: context.isSpotiFLAC
+                      ? context.appleColors.destructive
+                      : colorScheme.error,
                   size: 14,
                 ),
               ),
@@ -447,22 +458,27 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
     VoidCallback? onLongPress,
     ValueChanged<Offset>? onContextMenu,
   }) {
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final cover =
         coverWidget ??
         Container(
           width: 56,
           height: 56,
-          decoration: BoxDecoration(
-            color: context.isSpotiFLAC
-                ? iconBgColor ?? colorScheme.surfaceContainerHighest
-                : colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: spotiflac
+              ? ShapeDecoration(
+                  color: apple.secondarySystemBackground,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: context.tokens.borderRadiusThumb,
+                  ),
+                )
+              : BoxDecoration(
+                  color: colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
           child: AppIcon(
             icon ?? Icons.folder,
-            color: context.isSpotiFLAC
-                ? iconColor ?? Colors.white
-                : colorScheme.onSecondaryContainer,
+            color: spotiflac ? apple.label : colorScheme.onSecondaryContainer,
             size: 28,
           ),
         );
@@ -486,25 +502,36 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: spotiflac
+                        ? AppleMusicTypography.body(context).copyWith(
+                            color: apple.label,
+                            fontWeight: FontWeight.w500,
+                          )
+                        : Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    style: spotiflac
+                        ? AppleMusicTypography.footnote(
+                            context,
+                          ).copyWith(color: apple.secondaryLabel)
+                        : Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                   ),
                 ],
               ),
             ),
             AppIcon(
               Icons.chevron_right,
-              color: colorScheme.onSurfaceVariant,
+              color: spotiflac
+                  ? apple.tertiaryLabel
+                  : colorScheme.onSurfaceVariant,
               size: 20,
             ),
           ],
@@ -660,27 +687,42 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: cover,
-              ),
+              child: context.isSpotiFLAC
+                  ? ClipRSuperellipse(
+                      borderRadius: context.tokens.borderRadiusCover,
+                      child: cover,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: cover,
+                    ),
             ),
             const SizedBox(height: 6),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+              style: context.isSpotiFLAC
+                  ? AppleMusicTypography.subhead(context).copyWith(
+                      color: context.appleColors.label,
+                      fontWeight: FontWeight.w500,
+                    )
+                  : Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
             ),
             Text(
               context.l10n.itemCount(count),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: context.isSpotiFLAC
+                  ? AppleMusicTypography.footnote(context).copyWith(
+                      color: context.appleColors.secondaryLabel,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  : Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
             ),
           ],
         ),
@@ -720,8 +762,12 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           context: context,
           colorScheme: colorScheme,
           icon: Icons.add_circle_outline,
-          iconColor: Colors.white,
-          iconBgColor: const Color(0xFF1DB954),
+          iconColor: context.isSpotiFLAC
+              ? context.appleColors.label
+              : Colors.white,
+          iconBgColor: context.isSpotiFLAC
+              ? context.appleColors.secondarySystemBackground
+              : const Color(0xFF1DB954),
           title: context.l10n.collectionWishlist,
           count: collectionState.wishlistCount,
           onTap: _openWishlistFolder,
@@ -731,8 +777,12 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           context: context,
           colorScheme: colorScheme,
           icon: Icons.favorite,
-          iconColor: Colors.white,
-          iconBgColor: const Color(0xFF8C67AC),
+          iconColor: context.isSpotiFLAC
+              ? context.appleColors.label
+              : Colors.white,
+          iconBgColor: context.isSpotiFLAC
+              ? context.appleColors.secondarySystemBackground
+              : const Color(0xFF8C67AC),
           title: context.l10n.collectionLoved,
           count: collectionState.lovedCount,
           onTap: _openLovedFolder,
@@ -742,8 +792,12 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           context: context,
           colorScheme: colorScheme,
           icon: Icons.person,
-          iconColor: Colors.white,
-          iconBgColor: const Color(0xFFE91E63),
+          iconColor: context.isSpotiFLAC
+              ? context.appleColors.label
+              : Colors.white,
+          iconBgColor: context.isSpotiFLAC
+              ? context.appleColors.secondarySystemBackground
+              : const Color(0xFFE91E63),
           title: context.l10n.collectionFavoriteArtists,
           count: collectionState.favoriteArtistCount,
           onTap: _openFavoriteArtistsFolder,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
@@ -286,8 +287,12 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
                                     vertical: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: SpotiFLACTheme.controlFill(context),
-                                    borderRadius: BorderRadius.circular(16),
+                                    color: context
+                                        .appleColors
+                                        .tertiarySystemBackground,
+                                    borderRadius: BorderRadius.circular(
+                                      context.tokens.radiusControl,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -361,8 +366,10 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
       padding: EdgeInsets.symmetric(horizontal: grouped ? 16 : 4, vertical: 4),
       child: grouped
           ? Material(
-              color: SpotiFLACTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(28),
+              color: context.appleColors.secondarySystemGroupedBackground,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
               clipBehavior: Clip.antiAlias,
               child: content,
             )

@@ -368,6 +368,8 @@ extension _QueueTabSelectionActions on _QueueTabState {
 
   Future<void> _deleteSelectedPlaylists(BuildContext context) async {
     final count = _selectedPlaylistIds.length;
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AppAlertDialog(
@@ -384,7 +386,10 @@ extension _QueueTabSelectionActions on _QueueTabState {
             isDestructive: true,
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: isApple
+                  ? apple.destructive
+                  : Theme.of(context).colorScheme.error,
+              foregroundColor: isApple ? Colors.white : null,
             ),
             child: Text(ctx.l10n.dialogDelete),
           ),
@@ -410,9 +415,16 @@ extension _QueueTabSelectionActions on _QueueTabState {
     List<UserPlaylistCollection> playlists,
     double bottomPadding,
   ) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final selectedCount = _selectedPlaylistIds.length;
     final allSelected =
         selectedCount == playlists.length && playlists.isNotEmpty;
+    final buttonShape = isApple
+        ? RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(context.tokens.radiusControl),
+          )
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
 
     return SelectionBottomBar(
       selectedCount: selectedCount,
@@ -438,17 +450,19 @@ extension _QueueTabSelectionActions on _QueueTabState {
             icon: const Icon(Icons.download_rounded),
             style: FilledButton.styleFrom(
               backgroundColor: selectedCount > 0
-                  ? colorScheme.primary
-                  : colorScheme.surfaceContainerHighest,
+                  ? (isApple ? apple.accentPrimary : colorScheme.primary)
+                  : (isApple
+                        ? apple.tertiarySystemFill
+                        : colorScheme.surfaceContainerHighest),
               foregroundColor: selectedCount > 0
-                  ? colorScheme.onPrimary
-                  : colorScheme.onSurfaceVariant,
+                  ? (isApple ? Colors.white : colorScheme.onPrimary)
+                  : (isApple
+                        ? apple.secondaryLabel
+                        : colorScheme.onSurfaceVariant),
               padding: EdgeInsets.symmetric(
                 vertical: isDesktopPlatform ? 8 : 16,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: buttonShape,
             ),
             child: Text(
               selectedCount > 0
@@ -469,17 +483,19 @@ extension _QueueTabSelectionActions on _QueueTabState {
             icon: const Icon(Icons.delete_outline),
             style: FilledButton.styleFrom(
               backgroundColor: selectedCount > 0
-                  ? colorScheme.error
-                  : colorScheme.surfaceContainerHighest,
+                  ? (isApple ? apple.destructive : colorScheme.error)
+                  : (isApple
+                        ? apple.tertiarySystemFill
+                        : colorScheme.surfaceContainerHighest),
               foregroundColor: selectedCount > 0
-                  ? colorScheme.onError
-                  : colorScheme.onSurfaceVariant,
+                  ? (isApple ? Colors.white : colorScheme.onError)
+                  : (isApple
+                        ? apple.secondaryLabel
+                        : colorScheme.onSurfaceVariant),
               padding: EdgeInsets.symmetric(
                 vertical: isDesktopPlatform ? 8 : 16,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: buttonShape,
             ),
             child: Text(
               selectedCount > 0

@@ -494,19 +494,37 @@ class _FetchingProgressDialogState extends State<_FetchingProgressDialog> {
           const SizedBox(height: 8),
           Text(
             context.l10n.discographyFetchingAlbum(_current, _total),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style:
+                (context.isSpotiFLAC
+                        ? AppleMusicTypography.subhead(
+                            context,
+                          ).copyWith(color: context.appleColors.secondaryLabel)
+                        : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ))
+                    ?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: AppProgressIndicator.linear(
-              value: progress > 0 ? progress : null,
-              trackColor: colorScheme.surfaceContainerHighest,
-              minHeight: 6,
+          if (context.isSpotiFLAC)
+            ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(context.tokens.radiusBadge),
+              child: AppProgressIndicator.linear(
+                value: progress > 0 ? progress : null,
+                trackColor: context.appleColors.quaternarySystemFill,
+                minHeight: 6,
+              ),
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: AppProgressIndicator.linear(
+                value: progress > 0 ? progress : null,
+                trackColor: colorScheme.surfaceContainerHighest,
+                minHeight: 6,
+              ),
             ),
-          ),
         ],
       ),
       actions: [

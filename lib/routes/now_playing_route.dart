@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:spotiflac/services/app_orientation.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 
 /// Hero tag shared by the mini player artwork and the full player artwork so
 /// the cover visually expands when the player opens.
 const kNowPlayingArtworkHeroTag = 'now-playing-artwork';
 
-/// Slide-up route for the full player. Supports live drag-to-dismiss: the
-/// page follows the finger (via [startDrag]/[updateDrag]/[endDrag]) and
-/// settles open or pops based on release position and velocity.
+/// Slide-up route for the full player. Supports live drag-to-dismiss and
+/// interruptible velocity-preserving spring settling via [AppMotion].
 class NowPlayingRoute extends PageRoute<void> {
-  NowPlayingRoute({required this.child, this.miniPlayerGeometry})
-    : super(
-        fullscreenDialog: true,
-        settings: const RouteSettings(name: fullPlayerRouteName),
-      );
+  NowPlayingRoute({
+    required this.child,
+    this.miniPlayerGeometry,
+    this.initialValue = 0.0,
+  }) : super(
+         fullscreenDialog: true,
+         settings: const RouteSettings(name: fullPlayerRouteName),
+       );
 
   final Widget child;
+
+  /// Starting route progress (`1.0` when handed off after interactive drag-up).
+  final double initialValue;
 
   /// Read at dismissal so rotation and collapsing navigation cannot leave a
   /// stale destination from when the player was opened.
@@ -32,16 +39,9 @@ class NowPlayingRoute extends PageRoute<void> {
   bool _interactiveTransition = false;
   int _dragGeneration = 0;
 
-  // The player paints an opaque surface over the whole screen, including the
-  // status bar and bottom safe area. Once settled, the framework therefore
-  // keeps the pages below offstage: their glass, marquees and tickers stop
-  // compositing. Every drag or dismissal moves the animation off `completed`,
-  // which makes this route translucent again before the page is exposed.
   @override
   bool get opaque => true;
 
-  /// Overlay size when the pages below were last laid out, recorded while this
-  /// route hides them. A rotation while hidden leaves their geometry stale.
   Size? _coveredOverlaySize;
 
   Size? get _overlaySize {
@@ -58,6 +58,51 @@ class NowPlayingRoute extends PageRoute<void> {
   }
 
   @override
+  AnimationController createAnimationController() {
+    return AnimationController(
+      duration: transitionDuration,
+      reverseDuration: reverseTransitionDuration,
+      value: initialValue.clamp(0.0, 1.0),
+      debugLabel: debugLabel,
+      vsync: navigator!,
+    );
+  }
+
+  @override
+  TickerFuture didPush() {
+    final result = super.didPush();
+    final ctx = navigator?.context;
+    final disableAnimations =
+        ctx != null && MediaQuery.disableAnimationsOf(ctx);
+    if (initialValue >= 1.0) {
+      controller?.value = 1.0;
+      return result;
+    }
+    if (!disableAnimations && controller != null) {
+      final generation = _dragGeneration;
+      controller!
+          .animateWith(
+            SpringSimulation(
+              AppMotion.playerZoomSpring,
+              controller!.value,
+              1.0,
+              0,
+              tolerance: const Tolerance(distance: 1e-5, velocity: 1e-4),
+            ),
+          )
+          .whenComplete(() {
+            if (isCurrent &&
+                generation == _dragGeneration &&
+                !_interactiveTransition &&
+                controller != null) {
+              controller!.value = 1.0;
+            }
+          });
+    }
+    return result;
+  }
+
+  @override
   Color? get barrierColor => null;
 
   @override
@@ -67,19 +112,14 @@ class NowPlayingRoute extends PageRoute<void> {
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 400);
+  Duration get transitionDuration => const Duration(milliseconds: 450);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 350);
 
   void startDrag() {
     _dragGeneration++;
     controller?.stop();
-    if (!_interactiveTransition && controller != null) {
-      controller!.value = Easing.emphasizedDecelerate.transform(
-        controller!.value,
-      );
-    }
     _interactiveTransition = true;
     changedInternalState();
   }
@@ -89,12 +129,13 @@ class NowPlayingRoute extends PageRoute<void> {
   }
 
   void endDrag(DragEndDetails details, double pageHeight) {
-    final velocity = (details.primaryVelocity ?? 0) / pageHeight;
+    final velocity = -(details.primaryVelocity ?? 0) / pageHeight;
     final value = controller?.value ?? 1.0;
-    if (velocity > 1.0 || (velocity >= 0 && value < 0.7)) {
+    if (-velocity > AppMotion.playerDismissVelocityThreshold ||
+        (velocity <= 0 && value < AppMotion.playerDismissProgressThreshold)) {
       navigator?.pop();
     } else {
-      _settleOpen();
+      _settleOpen(velocity: velocity.clamp(0.0, 6.0));
     }
   }
 
@@ -102,21 +143,36 @@ class NowPlayingRoute extends PageRoute<void> {
     _settleOpen();
   }
 
-  void _settleOpen() {
+  void _settleOpen({double velocity = 0.0}) {
     final generation = _dragGeneration;
-    // Keep the same linear position mapping until settling finishes. Switching
-    // to the entrance curve on release jumps away from the finger's position.
-    controller
-        ?.animateTo(
-          1,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-        )
-        .whenCompleteOrCancel(() {
-          if (generation != _dragGeneration || !isCurrent) return;
-          _interactiveTransition = false;
-          changedInternalState();
-        });
+    final ctx = subtreeContext;
+    final reduceMotion = ctx != null && MediaQuery.disableAnimationsOf(ctx);
+    if (controller == null) return;
+    final TickerFuture future = reduceMotion
+        ? controller!.animateTo(
+            1,
+            duration: AppMotion.reduceMotionFade.duration,
+            curve: AppMotion.reduceMotionFade.curve,
+          )
+        : controller!.animateWith(
+            SpringSimulation(
+              AppMotion.playerZoomSpring,
+              controller!.value,
+              1.0,
+              velocity,
+              tolerance: const Tolerance(distance: 1e-5, velocity: 1e-4),
+            ),
+          );
+    future.whenComplete(() {
+      if (generation == _dragGeneration && isCurrent && controller != null) {
+        controller!.value = 1.0;
+      }
+    });
+    future.whenCompleteOrCancel(() {
+      if (generation != _dragGeneration || !isCurrent) return;
+      _interactiveTransition = false;
+      changedInternalState();
+    });
   }
 
   @override
@@ -133,12 +189,9 @@ class NowPlayingRoute extends PageRoute<void> {
       if (target != null && !target.surface.isEmpty) {
         final size = MediaQuery.sizeOf(context);
         _dismissStartValue = controller!.value;
-        final position = _interactiveTransition
-            ? _dismissStartValue
-            : Easing.emphasizedDecelerate.transform(_dismissStartValue);
         _dismissStart = Rect.fromLTWH(
           0,
-          size.height * (1 - position),
+          size.height * (1 - _dismissStartValue),
           size.width,
           size.height,
         );
@@ -166,35 +219,40 @@ class NowPlayingRoute extends PageRoute<void> {
     Widget child,
   ) {
     final target = _dismissTarget;
-    // Restoring portrait can resize the window during dismissal. Geometry
-    // captured in landscape no longer points at the mini player in that case.
     if (target != null && _dismissStart?.size == MediaQuery.sizeOf(context)) {
-      final progress = Curves.easeInOutCubic.transform(
+      final curve = MediaQuery.disableAnimationsOf(context)
+          ? Curves.easeOut
+          : AppMotion.appleSmooth(context).curve;
+      final progress = curve.transform(
         (1 - animation.value / _dismissStartValue).clamp(0.0, 1.0),
       );
       final bounds = Rect.lerp(_dismissStart, target.surface, progress)!;
       final size = MediaQuery.sizeOf(context);
       final cover = _dismissArtwork;
+      final surfaceOpacity =
+          1 - const Interval(0.15, 0.85).transform(progress);
       return Stack(
         fit: StackFit.expand,
         children: [
           Positioned.fromRect(
             rect: bounds,
-            child: ClipRRect(
-              key: const ValueKey('player-minimize-surface'),
-              borderRadius: BorderRadius.circular(28 * progress),
-              child: OverflowBox(
-                alignment: Alignment.topLeft,
-                minWidth: size.width,
-                maxWidth: size.width,
-                minHeight: size.height,
-                maxHeight: size.height,
-                child: Transform.scale(
-                  scale: bounds.width / size.width,
+            child: RepaintBoundary(
+              child: ClipRSuperellipse(
+                key: const ValueKey('player-minimize-surface'),
+                borderRadius: BorderRadius.circular(28 * progress),
+                child: OverflowBox(
                   alignment: Alignment.topLeft,
-                  child: Opacity(
-                    opacity: 1 - const Interval(0.15, 0.85).transform(progress),
-                    child: child,
+                  minWidth: size.width,
+                  maxWidth: size.width,
+                  minHeight: size.height,
+                  maxHeight: size.height,
+                  child: Transform.scale(
+                    scale: bounds.width / size.width,
+                    alignment: Alignment.topLeft,
+                    child: FadeTransition(
+                      opacity: AlwaysStoppedAnimation(surfaceOpacity),
+                      child: child,
+                    ),
                   ),
                 ),
               ),
@@ -203,44 +261,32 @@ class NowPlayingRoute extends PageRoute<void> {
           if (cover != null)
             Positioned.fromRect(
               rect: Rect.lerp(cover.bounds, target.artwork, progress)!,
-              child: ClipRRect(
-                key: const ValueKey('player-minimize-artwork'),
-                borderRadius: BorderRadius.circular(
-                  cover.fullBleed ? 6 * progress : 12 - 6 * progress,
+              child: RepaintBoundary(
+                child: ClipRSuperellipse(
+                  key: const ValueKey('player-minimize-artwork'),
+                  borderRadius: BorderRadius.circular(
+                    cover.fullBleed ? 6 * progress : 12 - 6 * progress,
+                  ),
+                  child: cover.child,
                 ),
-                child: cover.fullBleed
-                    ? ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, 0.58, 1],
-                          colors: [
-                            Colors.white,
-                            Colors.white,
-                            Colors.white.withValues(alpha: progress),
-                          ],
-                        ).createShader(bounds),
-                        child: cover.child,
-                      )
-                    : cover.child,
               ),
             ),
         ],
       );
     }
     final reversing = animation.status == AnimationStatus.reverse;
-    // SpotiFLAC's full-bleed artwork travels with its panel. Material keeps the
-    // independent cover flight back to the mini-player on button/back pop.
     final inPlacePop =
         reversing && !_interactiveTransition && !context.isSpotiFLAC;
-    final slide = _interactiveTransition
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final slide = _interactiveTransition || reduceMotion
         ? animation
-        : animation.drive(CurveTween(curve: Easing.emphasizedDecelerate));
-    final position = inPlacePop
+        : animation.drive(CurveTween(curve: Curves.linear));
+    final position = inPlacePop || reduceMotion
         ? const AlwaysStoppedAnimation(Offset.zero)
         : slide.drive(Tween(begin: const Offset(0, 1), end: Offset.zero));
-    final opacity = inPlacePop ? animation : kAlwaysCompleteAnimation;
+    final opacity = inPlacePop || reduceMotion
+        ? animation
+        : kAlwaysCompleteAnimation;
     return SlideTransition(
       position: position,
       child: FadeTransition(opacity: opacity, child: child),

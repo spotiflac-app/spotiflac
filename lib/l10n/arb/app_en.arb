@@ -7826,5 +7826,37 @@
   "desktopShortcutToggleSidebar": "Show or hide sidebar",
   "@desktopShortcutToggleSidebar": {
     "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
+  },
+  "downloadsTabDownloaded": "Downloaded",
+  "@downloadsTabDownloaded": {
+    "description": "Segment label on the Downloads tab showing files saved on the device"
+  },
+  "downloadsTabDownloading": "Downloading",
+  "@downloadsTabDownloading": {
+    "description": "Segment label on the Downloads tab showing active, queued, and failed downloads"
+  },
+  "downloadsEmptyDownloadedTitle": "No downloaded files yet",
+  "@downloadsEmptyDownloadedTitle": {
+    "description": "Empty state title on the Downloaded segment when no downloaded tracks exist"
+  },
+  "downloadsEmptyDownloadedSubtitle": "Tracks downloaded onto this device will appear here",
+  "@downloadsEmptyDownloadedSubtitle": {
+    "description": "Empty state subtitle on the Downloaded segment when no downloaded tracks exist"
+  },
+  "downloadsEmptySearchTitle": "No matching downloads",
+  "@downloadsEmptySearchTitle": {
+    "description": "Empty state title on the Downloaded segment when a search query matches no tracks"
+  },
+  "downloadsEmptySearchSubtitle": "Try a different song, artist, or album name",
+  "@downloadsEmptySearchSubtitle": {
+    "description": "Empty state subtitle on the Downloaded segment when a search query matches no tracks"
+  },
+  "downloadsLoadError": "Could not load downloaded files",
+  "@downloadsLoadError": {
+    "description": "Error message shown when loading downloaded tracks fails"
+  },
+  "downloadsSearchHint": "Search downloaded files",
+  "@downloadsSearchHint": {
+    "description": "Hint text inside the Downloaded segment search bar"
   }
 }

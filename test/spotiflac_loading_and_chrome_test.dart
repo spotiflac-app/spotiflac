@@ -99,11 +99,19 @@ void main() {
       expect(ShellNavigationService.chromeBrightness.value, Brightness.dark);
       expect(ShellNavigationService.chromeSurface.value, artistSurface);
 
-      ShellNavigationService.syncState(currentTabIndex: 3, showRepoTab: true);
+      ShellNavigationService.syncState(
+        currentTabIndex: 2,
+        showDownloadsTab: true,
+        showRepoTab: false,
+      );
       await tester.pumpAndSettle();
       expect(ShellNavigationService.chromeBrightness.value, isNull);
       expect(ShellNavigationService.chromeSurface.value, isNull);
-      ShellNavigationService.syncState(currentTabIndex: 0, showRepoTab: true);
+      ShellNavigationService.syncState(
+        currentTabIndex: 0,
+        showDownloadsTab: true,
+        showRepoTab: false,
+      );
       await tester.pumpAndSettle();
       expect(ShellNavigationService.chromeBrightness.value, Brightness.dark);
       key.currentState!.pop();

@@ -875,6 +875,13 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
         ],
       );
     }
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final buttonShape = isApple
+        ? RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(context.tokens.radiusControl),
+          )
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
     return Row(
       children: [
         Expanded(
@@ -885,10 +892,10 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
                 : null,
             icon: const Icon(Icons.play_arrow),
             style: FilledButton.styleFrom(
+              backgroundColor: isApple ? apple.accentPrimary : null,
+              foregroundColor: isApple ? Colors.white : null,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: buttonShape,
             ),
             child: Text(context.l10n.trackMetadataPlay),
           ),
@@ -899,19 +906,23 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
             child: ExpressiveButton(
               outlined: true,
               onPressed: () => _confirmDelete(context, ref, colorScheme),
-              icon: Icon(Icons.delete_outline, color: colorScheme.error),
+              icon: Icon(
+                Icons.delete_outline,
+                color: isApple ? apple.destructive : colorScheme.error,
+              ),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: buttonShape,
                 side: BorderSide(
-                  color: colorScheme.error.withValues(alpha: 0.5),
+                  color: (isApple ? apple.destructive : colorScheme.error)
+                      .withValues(alpha: 0.5),
                 ),
               ),
               child: Text(
                 context.l10n.trackMetadataDelete,
-                style: TextStyle(color: colorScheme.error),
+                style: TextStyle(
+                  color: isApple ? apple.destructive : colorScheme.error,
+                ),
               ),
             ),
           ),

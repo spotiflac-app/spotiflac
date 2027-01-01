@@ -1,14 +1,10 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
+import 'package:spotiflac/widgets/glass_surface.dart';
 import 'package:spotiflac/widgets/spotiflac_selection_pill.dart';
-import 'package:spotiflac/widgets/spotiflac_liquid_backdrop.dart';
-import 'package:spotiflac/widgets/spotiflac_squircle_border.dart';
 import 'package:spotiflac/widgets/animation_utils.dart';
 
 class SpotiFLACSegmentedControl extends ConsumerWidget {
@@ -121,7 +117,7 @@ class SpotiFLACGlassPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final glass = SpotiFLACGlass.navigation(
+    return GlassSurface(
       radius: radius,
       firstInGroup: firstInGroup,
       lastInGroup: lastInGroup,
@@ -133,19 +129,14 @@ class SpotiFLACGlassPanel extends ConsumerWidget {
       smoothCorners: smoothCorners,
       highlightIntensity: highlightIntensity,
       glassProgress: glassProgress,
-      // Tile ink must paint above the glass tint rather than beneath it.
-      child: Material(type: MaterialType.transparency, child: child),
+      composedOverlay: _composedBackdrop,
+      child: child,
     );
-    // One overlay gets its own key: the package composes blur and refraction
-    // into one backdrop read, including while the route moves. Sharing that
-    // key with the page or another overlapping menu would lose their glass.
-    return _composedBackdrop ? LiquidGlassBatch(child: glass) : glass;
   }
 }
 
-/// Bounded glass: Impeller lenses refract a blurred backdrop, while frosted
-/// surfaces share ordinary blur passes. Foreground content stays above glass.
-class SpotiFLACGlass extends ConsumerWidget {
+/// Bounded floating glass adapter delegating to [GlassSurface].
+class SpotiFLACGlass extends StatelessWidget {
   const SpotiFLACGlass({
     super.key,
     required this.child,
@@ -181,14 +172,6 @@ class SpotiFLACGlass extends ConsumerWidget {
     this.glassProgress = 1,
   });
 
-  // Quantized and shared across surfaces. Avoid composed color filters and
-  // rebuilding a Gaussian filter for each clarity-slider animation frame.
-  static const _blurSigmas = [2.0, 3.0, 6.0, 16.0];
-  static final _blurs = [
-    for (final sigma in _blurSigmas)
-      ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-  ];
-
   final Widget child;
   final bool blurEnabled;
   final double radius;
@@ -197,286 +180,32 @@ class SpotiFLACGlass extends ConsumerWidget {
   final bool strongTint;
   final double? tintOpacity;
   final Color? tintColor;
-
-  /// Paint the edge above the fill so tinted popovers retain a visible rim.
   final bool highlightBorder;
   final double refractionDepth;
   final bool smoothCorners;
   final double highlightIntensity;
-
-  /// Reveal glass through its tint, without isolating the backdrop in opacity.
   final double glassProgress;
-
-  /// Plain-page surfaces keep their tint without filtering a uniform backdrop.
   final bool samplesBackdrop;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final clarity = SpotiFLACTheme.glassClarityOf(context);
-    final level = ref.watch(spotiflacGlassLevelProvider);
-    final reveal = glassProgress.clamp(0.0, 1.0);
-    final translucent =
-        reveal > 0 &&
-        blurEnabled &&
-        level != SpotiFLACGlassLevel.flat &&
-        clarity > 0 &&
-        !ref.watch(
-          spotiflacGlassContrastBlockedProvider(
-            MediaQuery.highContrastOf(context),
-          ),
-        );
-    final dark = scheme.brightness == Brightness.dark;
-    final outlines = SpotiFLACTheme.glassOutlinesOf(context);
-    final shape = BorderRadius.vertical(
-      top: firstInGroup ? Radius.circular(radius) : Radius.zero,
-      bottom: lastInGroup ? Radius.circular(radius) : Radius.zero,
-    );
-    final artworkTint = Theme.of(
-      context,
-    ).extension<SpotiFLACTheme>()?.chromeSurface;
-    var tintSource =
-        tintColor ?? (dark ? scheme.surfaceContainerHigh : Colors.white);
-    var opacity = tintOpacity ?? (strongTint ? 0.80 : 0.60);
-    if (tintColor == null && artworkTint != null) {
-      // The artwork color is already known; retain its hue with a richer tint
-      // instead of a saturation filter over changing page content.
-      final hsl = HSLColor.fromColor(scheme.surfaceContainerHigh);
-      final coverTint = hsl
-          .withSaturation((hsl.saturation * 1.6).clamp(0, 1))
-          .toColor();
-      tintSource = dark
-          ? coverTint
-          : Color.lerp(Colors.white, coverTint, 0.15)!;
-      opacity = opacity.clamp(0.60, 1.0);
-    }
-    // Light glass needs a white veil over saturated or dark artwork.
-    // Keep this in the existing fill so whitening adds no backdrop pass.
-    var baseTint = tintSource.withValues(
-      alpha: dark ? opacity * 0.82 : (opacity * 0.88).clamp(0.50, 1.0),
-    );
-    if (dark) {
-      // Bound bright artwork with paint instead of filtering backdrop luma.
-      baseTint = Color.alphaBlend(
-        baseTint,
-        Colors.black.withValues(alpha: 0.35),
-      );
-    }
-    // Let the upper end of the clarity slider reveal more of the page. Keep
-    // the tinted endpoint opaque and the single-pass blur budget unchanged.
-    final tintStrength = (1 - clarity) * (1 - clarity);
-    final tint = translucent
-        ? Color.alphaBlend(
-            scheme.surfaceContainerHigh.withValues(alpha: tintStrength),
-            baseTint,
-          )
-        : scheme.surfaceContainerHigh;
-    final insideGlass =
-        context.dependOnInheritedWidgetOfExactType<_GlassBackdropScope>() !=
-        null;
-    // At low clarity the tint obscures almost all detail. In particular, 10%
-    // must not suddenly enable backdrop sampling on a mid-range GPU.
-    final blurThreshold = level == SpotiFLACGlassLevel.frosted ? 0.5 : 0.2;
-    final sampleBackdrop =
-        translucent &&
-        samplesBackdrop &&
-        !insideGlass &&
-        clarity > blurThreshold;
-    final useLens =
-        sampleBackdrop &&
-        firstInGroup &&
-        lastInGroup &&
-        level == SpotiFLACGlassLevel.liquid &&
-        ImageFilter.isShaderFilterSupported;
-    // Clear glass softens the backdrop less. Keep the mid-range fallback at
-    // its small blur budget, and reuse these filters in the lens renderer too.
-    final filterIndex = level == SpotiFLACGlassLevel.frosted
-        ? 1
-        : clarity >= 0.9
-        ? 0
-        : clarity >= 0.6
-        ? 2
-        : 3;
-    final clearFill = (dark ? const Color(0xff999999) : Colors.white)
-        .withValues(alpha: dark ? 0.17 : 0.46);
-    final fill = Color.lerp(
-      scheme.surfaceContainerHigh,
-      useLens && !strongTint
-          ? Color.lerp(tint, clearFill, ((clarity - 0.2) / 0.8).clamp(0, 1))
-          : tint,
-      reveal,
-    );
-    final squircle = smoothCorners && firstInGroup && lastInGroup;
-    final surface = DecoratedBox(
-      decoration: squircle
-          ? ShapeDecoration(color: fill, shape: SpotiFLACSquircleBorder(radius))
-          : BoxDecoration(color: fill, borderRadius: shape),
-      // Child controls paint on this surface; never re-blur their parent.
-      child: _GlassBackdropScope(child: child),
-    );
-    final shadows = firstInGroup && lastInGroup
-        ? [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.14 : 0.08),
-              blurRadius: 8,
-              blurStyle: BlurStyle.outer,
-              offset: const Offset(0, 2),
-            ),
-          ]
-        : null;
-    final backdrop = useLens
-        ? SpotiFLACLiquidBackdrop(
-            borderRadius: shape,
-            clarity: clarity,
-            blurSigma: _blurSigmas[filterIndex],
-            refractionDepth: refractionDepth * reveal,
-            smoothCorners: squircle,
-            highlightIntensity: highlightIntensity * reveal,
-            child: surface,
-          )
-        : sampleBackdrop
-        ? BackdropFilter.grouped(filter: _blurs[filterIndex], child: surface)
-        : surface;
-    return DecoratedBox(
-      decoration: squircle
-          ? ShapeDecoration(
-              shape: SpotiFLACSquircleBorder(radius),
-              shadows: shadows,
-            )
-          : BoxDecoration(borderRadius: shape, boxShadow: shadows),
-      child: CustomPaint(
-        // The optical lens already draws its own rim. Avoid a second dark
-        // contact stroke on top, particularly visible against light pages.
-        foregroundPainter: outlines && (!useLens || highlightBorder)
-            ? _SpotiFLACGlassRim(
-                shape: shape,
-                firstInGroup: firstInGroup,
-                lastInGroup: lastInGroup,
-                illuminated: translucent && (!useLens || highlightBorder),
-                emphasized: highlightBorder,
-                dark: dark,
-                smoothCorners: squircle,
-                highlightIntensity: highlightIntensity * reveal,
-              )
-            : null,
-        child: squircle
-            ? ClipPath.shape(
-                shape: SpotiFLACSquircleBorder(radius),
-                child: backdrop,
-              )
-            : ClipRRect(borderRadius: shape, child: backdrop),
-      ),
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      blurEnabled: blurEnabled,
+      radius: radius,
+      firstInGroup: firstInGroup,
+      lastInGroup: lastInGroup,
+      strongTint: strongTint,
+      tintOpacity: tintOpacity,
+      tintColor: tintColor,
+      samplesBackdrop: samplesBackdrop,
+      highlightBorder: highlightBorder,
+      refractionDepth: refractionDepth,
+      smoothCorners: smoothCorners,
+      highlightIntensity: highlightIntensity,
+      glassProgress: glassProgress,
+      child: child,
     );
   }
-}
-
-class _GlassBackdropScope extends InheritedWidget {
-  const _GlassBackdropScope({required super.child});
-
-  @override
-  bool updateShouldNotify(_GlassBackdropScope oldWidget) => false;
-}
-
-/// Subtle edge definition without another offscreen layer or backdrop read.
-class _SpotiFLACGlassRim extends CustomPainter {
-  const _SpotiFLACGlassRim({
-    required this.shape,
-    required this.firstInGroup,
-    required this.lastInGroup,
-    required this.illuminated,
-    required this.emphasized,
-    required this.dark,
-    required this.smoothCorners,
-    required this.highlightIntensity,
-  });
-
-  final BorderRadius shape;
-  final bool firstInGroup;
-  final bool lastInGroup;
-  final bool illuminated;
-  final bool emphasized;
-  final bool dark;
-  final bool smoothCorners;
-  final double highlightIntensity;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final bounds = Offset.zero & size;
-    final outline = shape.toRRect(
-      Rect.fromLTRB(
-        0,
-        firstInGroup ? 0 : -2,
-        size.width,
-        lastInGroup ? size.height : size.height + 2,
-      ),
-    );
-    canvas.save();
-    canvas.clipRect(bounds);
-    void stroke(double inset, Paint paint) {
-      if (smoothCorners) {
-        canvas.drawPath(
-          SpotiFLACSquircleBorder(
-            (shape.topLeft.x - inset).clamp(0, double.infinity),
-          ).getOuterPath(bounds.deflate(inset)),
-          paint,
-        );
-      } else {
-        canvas.drawRRect(outline.deflate(inset), paint);
-      }
-    }
-
-    stroke(
-      0.25,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.5
-        // A thin contact edge must not paint a shadow under the whole glass.
-        ..color = Colors.black.withValues(alpha: dark ? 0.5 : 0.16),
-    );
-    if (illuminated) {
-      stroke(
-        0.8,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = emphasized ? 1 : 0.6
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0, 0.14, 0.5, 0.86, 1],
-            colors:
-                [
-                      firstInGroup
-                          ? Color(emphasized ? 0x88ffffff : 0x40ffffff)
-                          : Colors.transparent,
-                      Color(emphasized ? 0x26ffffff : 0x0dffffff),
-                      const Color(0x0a000000),
-                      Color(emphasized ? 0x20ffffff : 0x0dffffff),
-                      lastInGroup
-                          ? Color(emphasized ? 0x55ffffff : 0x26ffffff)
-                          : Colors.transparent,
-                    ]
-                    .map(
-                      (color) =>
-                          color.withValues(alpha: color.a * highlightIntensity),
-                    )
-                    .toList(),
-          ).createShader(bounds),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpotiFLACGlassRim oldDelegate) =>
-      shape != oldDelegate.shape ||
-      firstInGroup != oldDelegate.firstInGroup ||
-      lastInGroup != oldDelegate.lastInGroup ||
-      illuminated != oldDelegate.illuminated ||
-      emphasized != oldDelegate.emphasized ||
-      smoothCorners != oldDelegate.smoothCorners ||
-      highlightIntensity != oldDelegate.highlightIntensity ||
-      dark != oldDelegate.dark;
 }
 
 /// A searchable category uses the same material as the navigation capsule.
@@ -488,7 +217,7 @@ class SpotiFLACFilterChip extends ConsumerWidget {
     required this.onTap,
     this.icon,
     this.blurEnabled = true,
-    this.glass = true,
+    this.glass = false,
     this.tonal = true,
   });
 
@@ -540,7 +269,10 @@ class SpotiFLACFilterChip extends ConsumerWidget {
       ),
     );
     if (!glass) {
-      return ClipRRect(borderRadius: BorderRadius.circular(24), child: content);
+      return ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(24),
+        child: content,
+      );
     }
     return SpotiFLACGlass.navigation(
       radius: 24,

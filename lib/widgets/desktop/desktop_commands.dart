@@ -222,11 +222,11 @@ String desktopDestinationTooltip(
 /// by position. SpotiFLAC reaches Search from the sidebar search field.
 List<ShellTab> desktopDestinationTabs({
   required bool spotiflac,
-  required bool showStore,
+  bool showStore = false,
 }) => [
   ShellTab.home,
   ShellTab.library,
-  if (showStore) ShellTab.repository,
+  ShellTab.downloads,
   if (spotiflac) ShellTab.search,
   ShellTab.settings,
 ];

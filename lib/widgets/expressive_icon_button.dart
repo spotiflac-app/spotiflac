@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
+import 'package:spotiflac/widgets/app_press_scale.dart';
 import 'package:spotiflac/widgets/expressive_button_group.dart';
 
 /// Compact expressive transport/header actions with the same accessible target
@@ -45,16 +46,19 @@ class ExpressiveIconButton extends StatelessWidget {
           : backgroundColor;
     });
     if (!materialExpressiveEnabled(context)) {
-      return IconButton(
-        icon: icon,
-        iconSize: iconSize,
-        tooltip: tooltip,
-        onPressed: onPressed,
-        isSelected: selected,
-        style: ButtonStyle(
-          minimumSize: WidgetStatePropertyAll(Size.square(size)),
-          foregroundColor: foreground,
-          backgroundColor: background,
+      return AppPressScale(
+        enabled: onPressed != null,
+        child: IconButton(
+          icon: icon,
+          iconSize: iconSize,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          isSelected: selected,
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size.square(size)),
+            foregroundColor: foreground,
+            backgroundColor: background,
+          ),
         ),
       );
     }

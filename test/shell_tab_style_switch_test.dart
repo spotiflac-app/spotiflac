@@ -6,66 +6,41 @@ void main() {
   int? switched(
     int index, {
     required bool fromSpotiFLAC,
-    required bool showStore,
     bool desktop = true,
   }) => shellIndexOfTab(
-    shellTabAt(index, spotiflac: fromSpotiFLAC, showStore: showStore),
+    shellTabAt(index, spotiflac: fromSpotiFLAC),
     spotiflac: !fromSpotiFLAC,
-    showStore: showStore,
     desktop: desktop,
   );
 
-  for (final showStore in [false, true]) {
-    test(
-      'switching styles keeps the tab, not the index (store: $showStore)',
-      () {
-        final materialSettings = showStore ? 3 : 2;
-        final spotiflacSearch = showStore ? 3 : 2;
-        final spotiflacSettings = showStore ? 4 : 3;
+  test('switching styles keeps the tab, not the index', () {
+    const materialSettings = 3;
+    const spotiflacSearch = 3;
+    const spotiflacSettings = 4;
 
-        // Material Settings stays Settings instead of becoming Search.
-        expect(
-          switched(
-            materialSettings,
-            fromSpotiFLAC: false,
-            showStore: showStore,
-          ),
-          spotiflacSettings,
-        );
-        expect(
-          switched(
-            spotiflacSettings,
-            fromSpotiFLAC: true,
-            showStore: showStore,
-          ),
-          materialSettings,
-        );
-        // SpotiFLAC's Search lands on Material's Home, where Material searches.
-        expect(
-          switched(spotiflacSearch, fromSpotiFLAC: true, showStore: showStore),
-          0,
-        );
-        for (final index in [0, 1, if (showStore) 2]) {
-          expect(
-            switched(index, fromSpotiFLAC: false, showStore: showStore),
-            index,
-          );
-        }
-        // SpotiFLAC phones have no Settings destination.
-        expect(
-          switched(
-            materialSettings,
-            fromSpotiFLAC: false,
-            showStore: showStore,
-            desktop: false,
-          ),
-          isNull,
-        );
-      },
+    // Material Settings stays Settings instead of becoming Search.
+    expect(switched(materialSettings, fromSpotiFLAC: false), spotiflacSettings);
+    expect(switched(spotiflacSettings, fromSpotiFLAC: true), materialSettings);
+    // SpotiFLAC's Search lands on Material's Home, where Material searches.
+    expect(switched(spotiflacSearch, fromSpotiFLAC: true), 0);
+    for (final index in [0, 1, 2]) {
+      expect(switched(index, fromSpotiFLAC: false), index);
+    }
+    // SpotiFLAC phones have no Settings destination.
+    expect(
+      switched(materialSettings, fromSpotiFLAC: false, desktop: false),
+      isNull,
     );
-  }
+    // Repo is reached via Settings, not a bottom bar tab.
+    expect(
+      shellIndexOfTab(ShellTab.repository, spotiflac: true, desktop: true),
+      isNull,
+    );
+  });
 
-  test('SpotiFLAC Search maps to its own tab', () {
-    expect(shellTabAt(2, spotiflac: true, showStore: false), ShellTab.search);
+  test('Downloads and Search map to their own tabs in SpotiFLAC', () {
+    expect(shellTabAt(2, spotiflac: true), ShellTab.downloads);
+    expect(shellTabAt(2, spotiflac: false), ShellTab.downloads);
+    expect(shellTabAt(3, spotiflac: true), ShellTab.search);
   });
 }

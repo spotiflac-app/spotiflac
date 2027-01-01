@@ -7,32 +7,36 @@ class _ThemePreviewCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (context.isSpotiFLAC) {
+      final apple = context.appleColors;
       return ExcludeSemantics(
         child: IgnorePointer(
           child: Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
+            decoration: ShapeDecoration(
+              color: apple.secondarySystemGroupedBackground,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   context.l10n.navLibrary,
-                  style: Theme.of(context).textTheme.headlineLarge,
+                  style: AppleMusicTypography.largeTitle(
+                    context,
+                  ).copyWith(color: apple.label),
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    AppIcon(
-                      Icons.library_music_outlined,
-                      color: colorScheme.primary,
-                    ),
+                    AppIcon(Icons.library_music_outlined, color: apple.label),
                     const SizedBox(width: 16),
                     Text(
                       context.l10n.appName,
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      style: AppleMusicTypography.body(
+                        context,
+                      ).copyWith(color: apple.label),
                     ),
                   ],
                 ),
@@ -205,17 +209,16 @@ class _ThemePreviewCard extends StatelessWidget {
                       horizontal: 10,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(20),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       isDark
                           ? context.l10n.appearanceThemeDark
                           : context.l10n.appearanceThemeLight,
-                      style: const TextStyle(
+                      style: AppleMusicTypography.caption2(context).copyWith(
                         color: Colors.white,
-                        fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

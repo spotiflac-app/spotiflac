@@ -7,6 +7,7 @@ import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/screens/listening_rewind_screen.dart';
 import 'package:spotiflac/services/listening_statistics.dart';
 import 'package:spotiflac/theme/app_motion.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
@@ -171,10 +172,19 @@ class _ListeningStatisticsScreenState
                       child: ExpressiveButton(
                         text: true,
                         onPressed: _clearing ? null : _clear,
-                        icon: Icon(Icons.delete_outline, color: colors.error),
+                        icon: Icon(
+                          Icons.delete_outline,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.destructive
+                              : colors.error,
+                        ),
                         child: Text(
                           context.l10n.listeningStatsClear,
-                          style: TextStyle(color: colors.error),
+                          style: TextStyle(
+                            color: context.isSpotiFLAC
+                                ? context.appleColors.destructive
+                                : colors.error,
+                          ),
                         ),
                       ),
                     ),
@@ -341,7 +351,10 @@ class _ListeningStatisticsScreenState
                       (data.milliseconds / 60000).round(),
                     ),
                     style: spotiflac
-                        ? textTheme.headlineMedium
+                        ? AppleMusicTypography.title1(context).copyWith(
+                            color: context.appleColors.label,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          )
                         : textTheme.displaySmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: colors.onPrimaryContainer,
@@ -355,7 +368,10 @@ class _ListeningStatisticsScreenState
                       data.days.length,
                     ),
                     style: spotiflac
-                        ? null
+                        ? AppleMusicTypography.subhead(context).copyWith(
+                            color: context.appleColors.secondaryLabel,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          )
                         : textTheme.bodyLarge?.copyWith(
                             color: colors.onPrimaryContainer,
                           ),
@@ -411,7 +427,17 @@ class _ListeningStatisticsScreenState
                                 ),
                         ),
                         const SizedBox(width: 12),
-                        Text('${(day.value / 60000).round()}'),
+                        Text(
+                          '${(day.value / 60000).round()}',
+                          style: spotiflac
+                              ? AppleMusicTypography.footnote(context).copyWith(
+                                  color: context.appleColors.secondaryLabel,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                )
+                              : null,
+                        ),
                       ],
                     ),
                   ),
@@ -478,20 +504,37 @@ class _ListeningStatisticsScreenState
               count: topTracks.length,
               child: ListTile(
                 leading: ExcludeSemantics(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox.square(
-                      dimension: 48,
-                      child: PlayerArtwork(
-                        artUri: total.track.artwork,
-                        colorScheme: Theme.of(context).colorScheme,
-                        cacheWidth:
-                            (48 * MediaQuery.devicePixelRatioOf(context))
-                                .ceil(),
-                        iconSize: 24,
-                      ),
-                    ),
-                  ),
+                  child: spotiflac
+                      ? ClipRSuperellipse(
+                          borderRadius: BorderRadius.circular(
+                            context.tokens.radiusThumb,
+                          ),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: PlayerArtwork(
+                              artUri: total.track.artwork,
+                              colorScheme: Theme.of(context).colorScheme,
+                              cacheWidth:
+                                  (48 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              iconSize: 24,
+                            ),
+                          ),
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: PlayerArtwork(
+                              artUri: total.track.artwork,
+                              colorScheme: Theme.of(context).colorScheme,
+                              cacheWidth:
+                                  (48 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              iconSize: 24,
+                            ),
+                          ),
+                        ),
                 ),
                 title: Text(
                   total.track.title,
@@ -528,15 +571,21 @@ class _ActivityBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final colors = Theme.of(context).colorScheme;
-    final motion = AppMotion.spatial(
-      context,
-      const AppMotionSpec(Duration.zero, Curves.linear),
-    );
+    final motion = isApple
+        ? AppMotion.appleSnappy(context)
+        : AppMotion.spatial(
+            context,
+            const AppMotionSpec(Duration.zero, Curves.linear),
+          );
     return Container(
       height: 12,
       decoration: ShapeDecoration(
-        color: colors.surfaceContainerHighest,
+        color: isApple
+            ? apple.quaternarySystemFill
+            : colors.surfaceContainerHighest,
         shape: const StadiumBorder(),
       ),
       alignment: AlignmentDirectional.centerStart,
@@ -550,7 +599,9 @@ class _ActivityBar extends StatelessWidget {
           heightFactor: 1,
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: peak ? colors.primary : colors.secondary,
+              color: isApple
+                  ? (peak ? apple.accentPrimary : apple.secondaryLabel)
+                  : (peak ? colors.primary : colors.secondary),
               shape: const StadiumBorder(),
             ),
           ),

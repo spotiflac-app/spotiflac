@@ -265,25 +265,49 @@ class _TrackItemWithStatus extends ConsumerWidget {
                       behavior: HitTestBehavior.opaque,
                       excludeFromSemantics: true,
                       onLongPress: hasCover ? onSaveCover : null,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: hasCover
-                            ? CachedCoverImage(
-                                imageUrl: track.coverUrl!,
-                                width: thumbWidth,
-                                height: thumbHeight,
-                                fit: BoxFit.cover,
-                              )
-                            : Container(
-                                width: thumbWidth,
-                                height: thumbHeight,
-                                color: colorScheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.music_note,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
+                      child: context.isSpotiFLAC
+                          ? ClipRSuperellipse(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusCover,
                               ),
-                      ),
+                              child: hasCover
+                                  ? CachedCoverImage(
+                                      imageUrl: track.coverUrl!,
+                                      width: thumbWidth,
+                                      height: thumbHeight,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      width: thumbWidth,
+                                      height: thumbHeight,
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.music_note,
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: hasCover
+                                  ? CachedCoverImage(
+                                      imageUrl: track.coverUrl!,
+                                      width: thumbWidth,
+                                      height: thumbHeight,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      width: thumbWidth,
+                                      height: thumbHeight,
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.music_note,
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -458,6 +482,11 @@ class _CollectionItemWidget extends StatelessWidget {
                 fallbackRadius: BorderRadius.circular(28),
                 child: image,
               )
+            : context.isSpotiFLAC
+            ? ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(context.tokens.radiusCover),
+                child: image,
+              )
             : ClipRRect(borderRadius: BorderRadius.circular(10), child: image),
       ),
     );
@@ -466,8 +495,12 @@ class _CollectionItemWidget extends StatelessWidget {
       children: [
         InkWell(
           onTap: onTap,
-          splashColor: colorScheme.primary.withValues(alpha: 0.12),
-          highlightColor: colorScheme.primary.withValues(alpha: 0.08),
+          splashColor: context.isSpotiFLAC
+              ? context.appleColors.tertiarySystemFill
+              : colorScheme.primary.withValues(alpha: 0.12),
+          highlightColor: context.isSpotiFLAC
+              ? context.appleColors.tertiarySystemFill
+              : colorScheme.primary.withValues(alpha: 0.08),
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: 12,
@@ -647,6 +680,9 @@ class _DownloadedOrRemoteCoverState extends State<_DownloadedOrRemoteCover> {
       child = _fallback();
     }
 
+    if (context.isSpotiFLAC) {
+      return ClipRSuperellipse(borderRadius: widget.borderRadius, child: child);
+    }
     return ClipRRect(borderRadius: widget.borderRadius, child: child);
   }
 }
@@ -742,18 +778,24 @@ class _QuickPicksPageViewState extends State<_QuickPicksPageView> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(widget.totalPages, (index) {
                 final isActive = index == _currentPage;
+                final micro = AppMotion.appleMicroTap(context);
                 return AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: micro.duration,
+                  curve: micro.curve,
                   width: isActive ? 8 : 6,
                   height: isActive ? 8 : 6,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isActive
-                        ? widget.colorScheme.primary
-                        : widget.colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.3,
-                          ),
+                        ? (context.isSpotiFLAC
+                              ? context.appleColors.label
+                              : widget.colorScheme.primary)
+                        : (context.isSpotiFLAC
+                              ? context.appleColors.tertiaryLabel
+                              : widget.colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.3,
+                                )),
                   ),
                 );
               }),
@@ -764,6 +806,33 @@ class _QuickPicksPageViewState extends State<_QuickPicksPageView> {
   }
 
   Widget _buildQuickPickItem(BuildContext itemContext, ExploreItem item) {
+    final coverChild = item.coverUrl != null && item.coverUrl!.isNotEmpty
+        ? CachedCoverImage(
+            imageUrl: item.coverUrl!,
+            width: 48,
+            height: 48,
+            fit: BoxFit.cover,
+            errorWidget: (context, url, error) => Container(
+              width: 48,
+              height: 48,
+              color: widget.colorScheme.surfaceContainerHighest,
+              child: Icon(
+                Icons.music_note,
+                color: widget.colorScheme.onSurfaceVariant,
+                size: 24,
+              ),
+            ),
+          )
+        : Container(
+            width: 48,
+            height: 48,
+            color: widget.colorScheme.surfaceContainerHighest,
+            child: Icon(
+              Icons.music_note,
+              color: widget.colorScheme.onSurfaceVariant,
+              size: 24,
+            ),
+          );
     return InkWell(
       onTap: () => widget.onItemTap(item, itemContext),
       child: Padding(
@@ -773,36 +842,17 @@ class _QuickPicksPageViewState extends State<_QuickPicksPageView> {
             DownloadableCover(
               coverUrl: item.coverUrl,
               baseName: '${item.artists} - ${item.name}',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: item.coverUrl != null && item.coverUrl!.isNotEmpty
-                    ? CachedCoverImage(
-                        imageUrl: item.coverUrl!,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) => Container(
-                          width: 48,
-                          height: 48,
-                          color: widget.colorScheme.surfaceContainerHighest,
-                          child: Icon(
-                            Icons.music_note,
-                            color: widget.colorScheme.onSurfaceVariant,
-                            size: 24,
-                          ),
-                        ),
-                      )
-                    : Container(
-                        width: 48,
-                        height: 48,
-                        color: widget.colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.music_note,
-                          color: widget.colorScheme.onSurfaceVariant,
-                          size: 24,
-                        ),
+              child: context.isSpotiFLAC
+                  ? ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(
+                        context.tokens.radiusThumb,
                       ),
-              ),
+                      child: coverChild,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: coverChild,
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

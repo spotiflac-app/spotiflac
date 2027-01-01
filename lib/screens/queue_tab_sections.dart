@@ -623,6 +623,8 @@ class _ArtistRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final cover = entry.cover;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, first ? 0 : 1, 16, last ? 4 : 1),
@@ -631,6 +633,8 @@ class _ArtistRow extends StatelessWidget {
         borderRadius: connectedRowRadius(context, first: first, last: last),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          splashFactory: spotiflac ? NoSplash.splashFactory : null,
+          highlightColor: spotiflac ? apple.tertiarySystemFill : null,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -642,10 +646,14 @@ class _ArtistRow extends StatelessWidget {
                     dimension: 52,
                     child: cover == null || cover.isEmpty
                         ? ColoredBox(
-                            color: colors.surfaceContainerHighest,
+                            color: spotiflac
+                                ? apple.secondarySystemBackground
+                                : colors.surfaceContainerHighest,
                             child: AppIcon(
                               Icons.person,
-                              color: colors.onSurfaceVariant,
+                              color: spotiflac
+                                  ? apple.tertiaryLabel
+                                  : colors.onSurfaceVariant,
                             ),
                           )
                         : PlayerArtwork(
@@ -667,20 +675,39 @@ class _ArtistRow extends StatelessWidget {
                         entry.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style:
+                            (spotiflac
+                                    ? AppleMusicTypography.body(context)
+                                    : Theme.of(context).textTheme.bodyLarge)
+                                ?.copyWith(
+                                  color: spotiflac ? apple.label : null,
+                                  fontWeight: FontWeight.w600,
+                                ),
                       ),
                       Text(
                         context.l10n.tracksCount(entry.trackCount),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style:
+                            (spotiflac
+                                    ? AppleMusicTypography.footnote(context)
+                                    : Theme.of(context).textTheme.bodySmall)
+                                ?.copyWith(
+                                  color: spotiflac
+                                      ? apple.secondaryLabel
+                                      : colors.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                       ),
                     ],
                   ),
                 ),
-                AppIcon(Icons.chevron_right, color: colors.onSurfaceVariant),
+                AppIcon(
+                  Icons.chevron_right,
+                  color: spotiflac
+                      ? apple.tertiaryLabel
+                      : colors.onSurfaceVariant,
+                ),
               ],
             ),
           ),

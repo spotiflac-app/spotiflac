@@ -70,9 +70,13 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
         spotiflacSurface: false,
         // Matches ErrorCard: a solid container with its paired on-color.
         color: colorScheme.errorContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: context.tokens.borderRadiusCard,
-        ),
+        shape: context.isSpotiFLAC
+            ? RoundedSuperellipseBorder(
+                borderRadius: context.tokens.borderRadiusCard,
+              )
+            : RoundedRectangleBorder(
+                borderRadius: context.tokens.borderRadiusCard,
+              ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -478,11 +482,9 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
                 child: Text(
                   title,
                   style: spotiflac
-                      ? Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
-                        )
+                      ? AppleMusicTypography.title3(
+                          context,
+                        ).copyWith(color: context.appleColors.label)
                       : Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),

@@ -30,7 +30,9 @@ extension _MainShellStartupPrompts on _MainShellState {
                 child: AppAlertDialog(
                   icon: AppIcon(
                     Icons.folder_off_outlined,
-                    color: Theme.of(context).colorScheme.error,
+                    color: context.isSpotiFLAC
+                        ? context.appleColors.destructive
+                        : Theme.of(context).colorScheme.error,
                   ),
                   title: Text(context.l10n.downloadFolderAccessLostTitle),
                   content: Text(context.l10n.downloadFolderAccessLostSubtitle),
@@ -158,7 +160,9 @@ extension _MainShellStartupPrompts on _MainShellState {
 
     if (!mounted) return;
 
-    final colorScheme = Theme.of(context).colorScheme;
+    final iconColor = context.isSpotiFLAC
+        ? context.appleColors.accentPrimary
+        : Theme.of(context).colorScheme.primary;
 
     showAppDialog<void>(
       context: context,
@@ -167,7 +171,7 @@ extension _MainShellStartupPrompts on _MainShellState {
         icon: AppIcon(
           Icons.folder_special_outlined,
           size: 32,
-          color: colorScheme.primary,
+          color: iconColor,
         ),
         title: Text(context.l10n.safMigrationTitle),
         content: ConstrainedBox(

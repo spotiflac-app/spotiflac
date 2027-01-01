@@ -24,6 +24,8 @@ import 'package:spotiflac/screens/settings/log_screen.dart';
 import 'package:spotiflac/screens/settings/lyrics_settings_page.dart';
 import 'package:spotiflac/screens/settings/metadata_settings_page.dart';
 import 'package:spotiflac/screens/settings/playback_settings_page.dart';
+import 'package:spotiflac/screens/repo_tab.dart';
+import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/utils/settings_search_catalog.dart';
 import 'package:spotiflac/services/app_remote_config_service.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
@@ -50,8 +52,9 @@ class _Destination {
     required this.subtitle,
     required this.pageBuilder,
     this.keywords = const [],
-    this.searchEntries = const [],
+    this.searchEntriesBuilder,
     this.showDonationProgress = false,
+    this.showRepoBadge = false,
   });
 
   final IconData icon;
@@ -60,11 +63,16 @@ class _Destination {
   final String subtitle;
   final Widget Function() pageBuilder;
   final bool showDonationProgress;
+  final bool showRepoBadge;
 
   /// Extra search terms for things the title does not spell out (e.g. "SAF"
   /// for the Files page), so a user can find a page by what it does.
   final List<String> keywords;
-  final List<SettingsSearchEntry> searchEntries;
+  final List<SettingsSearchEntry> Function(SettingsSearchCatalog)?
+  searchEntriesBuilder;
+
+  List<SettingsSearchEntry> entriesFor(SettingsSearchCatalog catalog) =>
+      searchEntriesBuilder?.call(catalog) ?? const [];
 
   bool matches(SettingsSearchQuery query) {
     return query.matches([title, subtitle, ...keywords]);
@@ -100,10 +108,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   final FocusNode _searchFocusNode = FocusNode();
   AppLocalizations? _cachedLocalizations;
   List<_Group>? _cachedGroups;
+  AppLocalizations? _cachedSearchCatalogLocalizations;
+  SettingsSearchCatalog? _cachedSearchCatalog;
   String _query = '';
   bool _hasRequestedDonationGoal = false;
   MonthlyDonationGoal? _monthlyGoal;
   String? _activeDonationJson;
+  Animation<double>? _pendingRouteAnimation;
+  AnimationStatusListener? _routeStatusListener;
   late final AppRemoteConfigService _remoteConfigService =
       widget.remoteConfigService ?? AppRemoteConfigService();
 
@@ -134,6 +146,25 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     super.didChangeDependencies();
     if (_hasRequestedDonationGoal) return;
     _hasRequestedDonationGoal = true;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation != null && !animation.isCompleted) {
+      late final AnimationStatusListener listener;
+      listener = (status) {
+        if (status == AnimationStatus.completed ||
+            status == AnimationStatus.dismissed) {
+          animation.removeStatusListener(listener);
+          _pendingRouteAnimation = null;
+          _routeStatusListener = null;
+          if (mounted && status == AnimationStatus.completed) {
+            unawaited(_loadDonationGoal());
+          }
+        }
+      };
+      _pendingRouteAnimation = animation;
+      _routeStatusListener = listener;
+      animation.addStatusListener(listener);
+      return;
+    }
     unawaited(_loadDonationGoal());
   }
 
@@ -160,10 +191,30 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
   @override
   void dispose() {
+    if (_pendingRouteAnimation != null && _routeStatusListener != null) {
+      _pendingRouteAnimation!.removeStatusListener(_routeStatusListener!);
+      _pendingRouteAnimation = null;
+      _routeStatusListener = null;
+    }
     ShellNavigationService.unregisterSettingsDetailNavigator(this);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  SettingsSearchCatalog _searchCatalogFor(BuildContext context) {
+    final l10n = context.l10n;
+    if (identical(_cachedSearchCatalogLocalizations, l10n) &&
+        _cachedSearchCatalog != null) {
+      return _cachedSearchCatalog!;
+    }
+    final catalog = SettingsSearchCatalog(
+      l10n,
+      androidAudio: Platform.isAndroid,
+    );
+    _cachedSearchCatalogLocalizations = l10n;
+    _cachedSearchCatalog = catalog;
+    return catalog;
   }
 
   /// Related destinations share one card; whitespace separates each group
@@ -174,10 +225,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       return _cachedGroups!;
     }
 
-    final searchCatalog = SettingsSearchCatalog(
-      l10n,
-      androidAudio: Platform.isAndroid,
-    );
     final groups = [
       _Group(
         destinations: [
@@ -187,8 +234,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsExtensions,
             subtitle: l10n.settingsExtensionsSubtitle,
             keywords: const ['plugin', 'provider', 'priority', 'store'],
-            searchEntries: searchCatalog.extensions,
+            searchEntriesBuilder: (c) => c.extensions,
             pageBuilder: () => const ExtensionsPage(),
+          ),
+          _Destination(
+            icon: Icons.storefront_outlined,
+            iconColor: Colors.teal,
+            title: l10n.storeTitle,
+            subtitle: l10n.storeSearch,
+            keywords: const [
+              'repo',
+              'repository',
+              'store',
+              'plugin',
+              'extensions',
+              'updates',
+            ],
+            showRepoBadge: true,
+            pageBuilder: () => const RepoTab(asPage: true),
           ),
           _Destination(
             icon: Icons.favorite_outline,
@@ -216,7 +279,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               'layout',
               'grid',
             ],
-            searchEntries: searchCatalog.appearance,
+            searchEntriesBuilder: (c) => c.appearance,
             pageBuilder: () => const AppearanceSettingsPage(),
           ),
         ],
@@ -229,7 +292,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsLocalLibrary,
             subtitle: l10n.settingsLocalLibrarySubtitle,
             keywords: const ['scan', 'local', 'duplicate'],
-            searchEntries: searchCatalog.library,
+            searchEntriesBuilder: (c) => c.library,
             pageBuilder: () => const LibrarySettingsPage(),
           ),
           _Destination(
@@ -253,7 +316,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsMetadata,
             subtitle: l10n.settingsMetadataSubtitle,
             keywords: const ['tag', 'cover', 'artwork', 'isrc', 'provider'],
-            searchEntries: searchCatalog.metadata,
+            searchEntriesBuilder: (c) => c.metadata,
             pageBuilder: () => const MetadataSettingsPage(),
           ),
           _Destination(
@@ -262,7 +325,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsLyrics,
             subtitle: l10n.settingsLyricsSubtitle,
             keywords: const ['lrc', 'synced', 'provider'],
-            searchEntries: searchCatalog.lyrics,
+            searchEntriesBuilder: (c) => c.lyrics,
             pageBuilder: () => const LyricsSettingsPage(),
           ),
           _Destination(
@@ -271,7 +334,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.libraryPlayback,
             subtitle: l10n.settingsPlaybackSubtitle,
             keywords: const ['player', 'audio', 'playback', 'pemutaran'],
-            searchEntries: searchCatalog.playback,
+            searchEntriesBuilder: (c) => c.playback,
             pageBuilder: () => const PlaybackSettingsPage(),
           ),
         ],
@@ -292,7 +355,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               'service',
               'region',
             ],
-            searchEntries: searchCatalog.download,
+            searchEntriesBuilder: (c) => c.download,
             pageBuilder: () => const DownloadSettingsPage(),
           ),
           _Destination(
@@ -308,7 +371,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               'path',
               'permission',
             ],
-            searchEntries: searchCatalog.files,
+            searchEntriesBuilder: (c) => c.files,
             pageBuilder: () => const FilesSettingsPage(),
           ),
         ],
@@ -321,7 +384,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsApp,
             subtitle: l10n.settingsAppSubtitle,
             keywords: const ['update', 'channel', 'debug', 'logging'],
-            searchEntries: searchCatalog.app,
+            searchEntriesBuilder: (c) => c.app,
             pageBuilder: () => const AppSettingsPage(),
           ),
           if (isDesktopPlatform)
@@ -339,7 +402,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsCache,
             subtitle: l10n.settingsCacheSubtitle,
             keywords: const ['clear', 'space', 'image', 'temp'],
-            searchEntries: searchCatalog.cache,
+            searchEntriesBuilder: (c) => c.cache,
             pageBuilder: () => const CacheManagementPage(),
           ),
           _Destination(
@@ -348,7 +411,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsBackup,
             subtitle: l10n.settingsBackupSubtitle,
             keywords: const ['export', 'import', 'restore', 'json'],
-            searchEntries: searchCatalog.backup,
+            searchEntriesBuilder: (c) => c.backup,
             pageBuilder: () => const BackupRestorePage(),
           ),
         ],
@@ -361,7 +424,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.logTitle,
             subtitle: l10n.settingsLogsSubtitle,
             keywords: const ['debug', 'error', 'report'],
-            searchEntries: searchCatalog.logs,
+            searchEntriesBuilder: (c) => c.logs,
             pageBuilder: () => const LogScreen(),
           ),
           _Destination(
@@ -370,7 +433,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             title: l10n.settingsAbout,
             subtitle: '${l10n.aboutVersion} ${AppInfo.displayVersion}',
             keywords: const ['version', 'license', 'contributor'],
-            searchEntries: searchCatalog.about,
+            searchEntriesBuilder: (c) => c.about,
             pageBuilder: () => const AboutPage(),
           ),
         ],
@@ -413,18 +476,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   }
 
   Color _iconColorFor(_Destination destination) => context.isSpotiFLAC
-      ? destination.iconColor[Theme.of(context).brightness == Brightness.dark
-            ? 300
-            : 800]!
+      ? context.appleColors.label
       : Theme.of(context).colorScheme.onSurfaceVariant;
 
   Widget _itemFor(_Destination destination, {required bool showDivider}) {
     final goal = _monthlyGoal;
+    final repoUpdatesCount = destination.showRepoBadge
+        ? ref.watch(repoProvider.select((s) => s.updatesAvailableCount))
+        : 0;
     return SettingsItem(
       icon: destination.icon,
       iconColor: _iconColorFor(destination),
       showIconInSpotiFLAC: true,
       title: destination.title,
+      titleTrailing: repoUpdatesCount > 0
+          ? Badge.count(count: repoUpdatesCount)
+          : null,
       subtitle: context.isSpotiFLAC ? null : destination.subtitle,
       footer: destination.showDonationProgress && goal?.isVisible == true
           ? _DonationGoalProgress(goal: goal!)
@@ -599,6 +666,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       bool last = true,
     }) {
       final index = destinations.indexOf(destination);
+      final repoUpdatesCount = destination.showRepoBadge
+          ? ref.watch(repoProvider.select((s) => s.updatesAvailableCount))
+          : 0;
       return _CategoryRow(
         key: ValueKey('settings-category:${destination.title}'),
         first: first,
@@ -609,6 +679,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           selected: index == _selected,
         ),
         title: destination.title,
+        trailing: repoUpdatesCount > 0
+            ? Badge.count(count: repoUpdatesCount)
+            : null,
         footer: destination.showDonationProgress && goal?.isVisible == true
             ? _DonationGoalProgress(goal: goal!)
             : null,
@@ -672,10 +745,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         }
       }
     } else {
+      final catalog = _searchCatalogFor(context);
       final matches = <_SearchResult>[
         for (final destination in destinations) ...[
           if (destination.matches(query)) _SearchResult(destination),
-          for (final entry in destination.searchEntries)
+          for (final entry in destination.entriesFor(catalog))
             if (entry.matches(query)) _SearchResult(destination, entry),
         ],
       ];
@@ -762,11 +836,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           ),
       ];
     } else {
+      final catalog = _searchCatalogFor(context);
       final matches = <_SearchResult>[
         for (final group in groups)
           for (final destination in group.destinations) ...[
             if (destination.matches(query)) _SearchResult(destination),
-            for (final entry in destination.searchEntries)
+            for (final entry in destination.entriesFor(catalog))
               if (entry.matches(query)) _SearchResult(destination, entry),
           ],
       ];
@@ -798,33 +873,35 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     }
 
     return SpotiFLACSettingsTheme(
-      child: CustomScrollView(
-        slivers: [
-          if (widget.asPage)
-            AppSliverHeader.page(title: context.l10n.settingsTitle)
-          else
-            AppSliverHeader.tabRoot(
-              title: context.l10n.settingsTitle,
-              alignToContent: true,
-            ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                tokens.gapLg + wideInset,
-                tokens.gapSm,
-                tokens.gapLg + wideInset,
-                tokens.gapSm,
+      child: BackdropGroup(
+        child: CustomScrollView(
+          slivers: [
+            if (widget.asPage)
+              AppSliverHeader.page(title: context.l10n.settingsTitle)
+            else
+              AppSliverHeader.tabRoot(
+                title: context.l10n.settingsTitle,
+                alignToContent: true,
               ),
-              child: AppSearchField(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                hintText: context.l10n.settingsSearchHint,
-                clearTooltip: context.l10n.dialogClear,
-                onChanged: (value) => setState(() => _query = value),
-                onClear: () => setState(() => _query = ''),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  tokens.gapLg + wideInset,
+                  tokens.gapSm,
+                  tokens.gapLg + wideInset,
+                  tokens.gapSm,
+                ),
+                child: AppSearchField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  hintText: context.l10n.settingsSearchHint,
+                  clearTooltip: context.l10n.dialogClear,
+                  samplesBackdrop: false,
+                  onChanged: (value) => setState(() => _query = value),
+                  onClear: () => setState(() => _query = ''),
+                ),
               ),
             ),
-          ),
           SliverToBoxAdapter(
             child: Consumer(
               builder: (context, ref, _) {
@@ -871,7 +948,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           ...body,
           const NavBarSliverSpacer(),
           const SliverFillRemaining(hasScrollBody: false, child: SizedBox()),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -929,6 +1007,7 @@ class _CategoryRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.subtitle,
+    this.trailing,
     this.footer,
     this.first = true,
     this.last = true,
@@ -937,6 +1016,7 @@ class _CategoryRow extends StatelessWidget {
   final Widget leading;
   final String title;
   final String? subtitle;
+  final Widget? trailing;
 
   /// Shown under the title, as the donation goal's progress is on phones.
   final Widget? footer;
@@ -950,25 +1030,23 @@ class _CategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spotiflac = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final radius = spotiflac
-        ? BorderRadius.circular(8)
+        ? BorderRadius.circular(context.tokens.radiusThumb)
         : selected
         ? BorderRadius.circular(context.tokens.radiusCard)
         : connectedRowRadius(context, first: first, last: last);
-    // SpotiFLAC selects with the app sidebar's quiet gray fill, so the colored
-    // category tiles keep their own color.
-    final dark = colorScheme.brightness == Brightness.dark;
-    final spotiflacFill = colorScheme.onSurface.withValues(
-      alpha: dark ? 0.12 : 0.08,
-    );
-    final foreground = selected && !spotiflac
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurface;
-    final secondary = selected
-        ? foreground.withValues(alpha: 0.8)
-        : colorScheme.onSurfaceVariant;
+    final spotiflacFill = apple.tertiarySystemFill;
+    final foreground = spotiflac
+        ? apple.label
+        : (selected ? colorScheme.onSecondaryContainer : colorScheme.onSurface);
+    final secondary = spotiflac
+        ? apple.secondaryLabel
+        : (selected
+              ? foreground.withValues(alpha: 0.8)
+              : colorScheme.onSurfaceVariant);
     return Padding(
       padding: EdgeInsets.only(bottom: spotiflac || !last ? 2 : 0),
       child: Semantics(
@@ -978,12 +1056,15 @@ class _CategoryRow extends StatelessWidget {
           color: selected
               ? (spotiflac ? spotiflacFill : colorScheme.secondaryContainer)
               : (spotiflac ? Colors.transparent : settingsGroupColor(context)),
-          borderRadius: radius,
+          shape: spotiflac
+              ? RoundedSuperellipseBorder(borderRadius: radius)
+              : RoundedRectangleBorder(borderRadius: radius),
           child: InkWell(
-            borderRadius: radius,
-            hoverColor: spotiflac
-                ? colorScheme.onSurface.withValues(alpha: 0.05)
+            customBorder: spotiflac
+                ? RoundedSuperellipseBorder(borderRadius: radius)
                 : null,
+            borderRadius: spotiflac ? null : radius,
+            hoverColor: spotiflac ? apple.tertiarySystemFill : null,
             onTap: onTap,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: spotiflac ? 36 : 56),
@@ -1037,6 +1118,10 @@ class _CategoryRow extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 8),
+                      trailing!,
+                    ],
                   ],
                 ),
               ),
@@ -1073,15 +1158,12 @@ class _CategoryIcon extends StatelessWidget {
             : colorScheme.onSurfaceVariant,
       );
     }
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: color[600],
-        borderRadius: BorderRadius.circular(6),
-      ),
-      alignment: Alignment.center,
-      child: AppIcon.adaptive(icon, size: 15, color: Colors.white),
+    return AppIcon.adaptive(
+      icon,
+      size: 22,
+      color: selected
+          ? context.appleColors.accentPrimary
+          : context.appleColors.label,
     );
   }
 }

@@ -30,6 +30,8 @@ class ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isSpotiFLAC = context.isSpotiFLAC;
+    final apple = context.appleColors;
     final displayError = context.friendlyError(error);
     final isRateLimit =
         error.contains('429') ||
@@ -42,20 +44,25 @@ class ErrorCard extends StatelessWidget {
         : displayError;
     final icon = isRateLimit ? Icons.timer_off : Icons.error_outline;
     // A solid container with its paired on-color keeps text contrast.
-    final background = colorScheme.errorContainer;
-    final foreground = colorScheme.onErrorContainer;
+    final background = isSpotiFLAC
+        ? apple.secondarySystemBackground
+        : colorScheme.errorContainer;
+    final foreground = isSpotiFLAC ? apple.label : colorScheme.onErrorContainer;
+    final iconColor = isSpotiFLAC ? apple.destructive : foreground;
 
     return AppContentCard(
       elevation: 0,
       color: background,
       spotiflacSurface: false,
-      shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),
+      shape: isSpotiFLAC
+          ? tokens.superellipseCard
+          : RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),
       child: Padding(
         padding: EdgeInsets.all(tokens.gapLg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppIcon.adaptive(icon, color: foreground),
+            AppIcon.adaptive(icon, color: iconColor),
             SizedBox(width: tokens.gapMd),
             Expanded(
               child: Column(
@@ -65,25 +72,35 @@ class ErrorCard extends StatelessWidget {
                   if (title != null) ...[
                     Text(
                       title,
-                      style: TextStyle(
-                        color: foreground,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: isSpotiFLAC
+                          ? AppleMusicTypography.title3(
+                              context,
+                            ).copyWith(color: apple.label)
+                          : TextStyle(
+                              color: foreground,
+                              fontWeight: FontWeight.bold,
+                            ),
                     ),
                     SizedBox(height: tokens.gapXs),
                   ],
                   Text(
                     message,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: foreground),
+                    style: isSpotiFLAC
+                        ? AppleMusicTypography.subhead(
+                            context,
+                          ).copyWith(color: apple.secondaryLabel)
+                        : Theme.of(
+                            context,
+                          ).textTheme.bodyMedium?.copyWith(color: foreground),
                   ),
                   if (onRetry != null) ...[
                     SizedBox(height: tokens.gapMd),
                     ExpressiveButton(
-                      tonal: true,
+                      tonal: !isSpotiFLAC,
                       onPressed: onRetry,
-                      icon: const Icon(Icons.refresh, size: 18),
+                      icon: isSpotiFLAC
+                          ? AppIcon.adaptive(Icons.refresh, size: 18)
+                          : const Icon(Icons.refresh, size: 18),
                       child: Text(context.l10n.dialogRetry),
                     ),
                   ],
@@ -118,6 +135,8 @@ class EmptyState extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isSpotiFLAC = context.isSpotiFLAC;
+    final apple = context.appleColors;
 
     return Center(
       child: Padding(
@@ -126,8 +145,8 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (context.isSpotiFLAC)
-              Icon(icon, size: 64, color: colorScheme.onSurfaceVariant)
+            if (isSpotiFLAC)
+              AppIcon.adaptive(icon, size: 48, color: apple.tertiaryLabel)
             else
               AppShapeBadge(
                 kind: AppShapes.badge,
@@ -143,18 +162,26 @@ class EmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: isSpotiFLAC
+                  ? AppleMusicTypography.title3(
+                      context,
+                    ).copyWith(color: apple.label)
+                  : theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
             ),
             if (message != null) ...[
               SizedBox(height: tokens.gapSm),
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: isSpotiFLAC
+                    ? AppleMusicTypography.subhead(
+                        context,
+                      ).copyWith(color: apple.secondaryLabel)
+                    : theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
               ),
             ],
             if (action != null) ...[SizedBox(height: tokens.gapXl), action!],

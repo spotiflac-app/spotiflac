@@ -16,12 +16,12 @@ import 'package:spotiflac/screens/settings/download_fallback_extensions_page.dar
 import 'package:spotiflac/screens/settings/extension_detail_page.dart';
 import 'package:spotiflac/screens/settings/metadata_provider_priority_page.dart';
 import 'package:spotiflac/screens/settings/provider_priority_page.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
 import 'package:spotiflac/widgets/app_bottom_sheet.dart';
 import 'package:spotiflac/widgets/app_icon.dart';
 import 'package:spotiflac/widgets/app_loading_indicator.dart';
-import 'package:spotiflac/widgets/spotiflac_chrome.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
 import 'package:spotiflac/widgets/home_feed_region_setting.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
@@ -68,7 +68,13 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
       glass: false,
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: context.isSpotiFLAC
+            ? RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(
+                  context.tokens.radiusControl,
+                ),
+              )
+            : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
 
@@ -93,22 +99,37 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                   padding: const EdgeInsets.all(16),
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration: context.isSpotiFLAC
+                        ? ShapeDecoration(
+                            color: context.appleColors.destructive.withValues(
+                              alpha: 0.14,
+                            ),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusCard,
+                              ),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                     child: Row(
                       children: [
                         AppIcon(
                           Icons.error_outline,
-                          color: colorScheme.onErrorContainer,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.destructive
+                              : colorScheme.onErrorContainer,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             context.friendlyError(extState.error),
                             style: TextStyle(
-                              color: colorScheme.onErrorContainer,
+                              color: context.isSpotiFLAC
+                                  ? context.appleColors.destructive
+                                  : colorScheme.onErrorContainer,
                             ),
                           ),
                         ),
@@ -149,12 +170,22 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.3,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    decoration: context.isSpotiFLAC
+                        ? ShapeDecoration(
+                            color: context
+                                .appleColors
+                                .secondarySystemGroupedBackground,
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusCard,
+                              ),
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                     child: Column(
                       children: [
                         AppIcon(
@@ -216,12 +247,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                     final inset = settingsHorizontalInset(constraints.maxWidth);
                     return Padding(
                       padding: EdgeInsets.fromLTRB(inset, 16, inset, 16),
-                      child: context.isSpotiFLAC
-                          ? SpotiFLACGlassPanel.overlay(
-                              radius: 28,
-                              child: installButton,
-                            )
-                          : installButton,
+                      child: installButton,
                     );
                   },
                 ),
@@ -230,7 +256,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
 
             SliverToBoxAdapter(
               child: SettingsInfoCard(
-                glass: true,
+                glass: false,
                 icon: Icons.info_outline,
                 tone: SettingsInfoTone.warning,
                 message: context.l10n.extensionsInfoTip,

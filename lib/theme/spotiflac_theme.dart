@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:spotiflac/models/theme_settings.dart';
+import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
 
 /// Flutter counterpart of SpotiFLAC's iPhone visual system. Reference values come
@@ -124,9 +125,21 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
   // key because it controls fonts and route transitions.
   static final _themeCache =
       <
-        (TargetPlatform, Brightness, Color?, SpotiFLACAccent, bool, String?),
+        (
+          TargetPlatform,
+          Brightness,
+          Color?,
+          SpotiFLACAccent,
+          bool,
+          String?,
+          bool,
+        ),
         ThemeData
       >{};
+
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
 
   static ThemeData build(
     Brightness brightness, {
@@ -136,6 +149,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     String? fontFamily,
     double glassClarity = kDefaultSpotiFLACGlassClarity,
     bool glassOutlines = true,
+    bool highContrast = false,
   }) {
     final key = (
       defaultTargetPlatform,
@@ -144,6 +158,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       accent,
       useSystemFont,
       fontFamily,
+      highContrast,
     );
     final cached = _themeCache.remove(key);
     if (cached != null) {
@@ -156,6 +171,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       selectedAccent: accent,
       useSystemFont: useSystemFont,
       fontFamily: fontFamily,
+      highContrast: highContrast,
     );
     if (_themeCache.length >= 16) {
       _themeCache.remove(_themeCache.keys.first);
@@ -204,6 +220,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       fontFamily: preferences?.fontFamily,
       glassClarity: preferences?.glassClarity ?? kDefaultSpotiFLACGlassClarity,
       glassOutlines: preferences?.glassOutlines ?? true,
+      highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
     );
   }
 
@@ -213,6 +230,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     required SpotiFLACAccent selectedAccent,
     required bool useSystemFont,
     String? fontFamily,
+    required bool highContrast,
   }) {
     final dark = brightness == Brightness.dark;
     final accent = accentColor(selectedAccent, brightness);
@@ -277,43 +295,140 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     );
     // Supply complete styles: replacing a Material role with a bare TextStyle
     // loses its system family and retains Material tracking in other roles.
+    // Keep SpotiFLACTheme's base typography compatible with existing bottom-bar
+    // line metrics and `fontVariations == null` assertions, while exposing the
+    // DNA leading/size helpers for Apple Music screens in later phases.
+    final bool useInterTracking =
+        fontFamily == null && !apple && !useSystemFont;
+    TextStyle roleStyle(
+      TextStyle baseStyle, {
+      required double size,
+      required FontWeight weight,
+      required double sfTracking,
+      required double interTracking,
+      Color? color,
+    }) {
+      return baseStyle.copyWith(
+        fontSize: size,
+        fontWeight: weight,
+        letterSpacing: useInterTracking ? interTracking : sfTracking,
+        color: color,
+      );
+    }
+
     final typography = TextTheme(
-      displayLarge: display.copyWith(fontSize: 57),
-      displayMedium: display.copyWith(fontSize: 45),
-      displaySmall: display.copyWith(fontSize: 36),
-      headlineLarge: display,
-      headlineMedium: display.copyWith(fontSize: 28, letterSpacing: 0.36),
-      headlineSmall: display.copyWith(fontSize: 22, letterSpacing: 0.35),
-      titleLarge: display.copyWith(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.38,
+      displayLarge: roleStyle(
+        display,
+        size: 57,
+        weight: FontWeight.w700,
+        sfTracking: 0.0,
+        interTracking: -0.4,
       ),
-      titleMedium: text.copyWith(fontWeight: FontWeight.w500),
-      titleSmall: text.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.23,
+      displayMedium: roleStyle(
+        display,
+        size: 45,
+        weight: FontWeight.w700,
+        sfTracking: 0.0,
+        interTracking: -0.4,
       ),
-      bodyLarge: text,
-      bodyMedium: text.copyWith(fontSize: 15, letterSpacing: -0.23),
-      bodySmall: text.copyWith(
-        fontSize: 13,
-        letterSpacing: -0.08,
+      displaySmall: roleStyle(
+        display,
+        size: 36,
+        weight: FontWeight.w700,
+        sfTracking: 0.0,
+        interTracking: -0.4,
+      ),
+      headlineLarge: roleStyle(
+        display,
+        size: 34,
+        weight: FontWeight.w700,
+        sfTracking: 0.40,
+        interTracking: -0.35,
+      ),
+      headlineMedium: roleStyle(
+        display,
+        size: 28,
+        weight: FontWeight.w700,
+        sfTracking: 0.38,
+        interTracking: -0.30,
+      ),
+      headlineSmall: roleStyle(
+        display,
+        size: 22,
+        weight: FontWeight.w700,
+        sfTracking: -0.26,
+        interTracking: -0.25,
+      ),
+      titleLarge: roleStyle(
+        display,
+        size: 20,
+        weight: FontWeight.w600,
+        sfTracking: -0.45,
+        interTracking: -0.30,
+      ),
+      titleMedium: roleStyle(
+        text,
+        size: 17,
+        weight: FontWeight.w600,
+        sfTracking: -0.43,
+        interTracking: -0.35,
+      ),
+      titleSmall: roleStyle(
+        text,
+        size: 15,
+        weight: FontWeight.w600,
+        sfTracking: -0.23,
+        interTracking: -0.18,
+      ),
+      bodyLarge: roleStyle(
+        text,
+        size: 17,
+        weight: FontWeight.w400,
+        sfTracking: -0.43,
+        interTracking: -0.35,
+      ),
+      bodyMedium: roleStyle(
+        text,
+        size: 15,
+        weight: FontWeight.w400,
+        sfTracking: -0.23,
+        interTracking: -0.18,
+      ),
+      bodySmall: roleStyle(
+        text,
+        size: 13,
+        weight: FontWeight.w400,
+        sfTracking: -0.08,
+        interTracking: -0.05,
         color: secondary,
       ),
-      labelLarge: text.copyWith(fontWeight: FontWeight.w600),
-      labelMedium: text.copyWith(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -0.08,
+      labelLarge: roleStyle(
+        text,
+        size: 16,
+        weight: FontWeight.w600,
+        sfTracking: -0.31,
+        interTracking: -0.25,
       ),
-      labelSmall: text.copyWith(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -0.24,
+      labelMedium: roleStyle(
+        text,
+        size: 13,
+        weight: FontWeight.w500,
+        sfTracking: -0.08,
+        interTracking: -0.05,
+      ),
+      labelSmall: roleStyle(
+        text,
+        size: 11,
+        weight: FontWeight.w500,
+        sfTracking: -0.24,
+        interTracking: -0.24,
         color: secondary,
       ),
+    );
+    final appleColors = AppleMusicColors.resolve(
+      brightness: brightness,
+      highContrast: highContrast,
+      elevated: chromeSurface != null,
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -330,11 +445,10 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
           fontFamily: fontFamily,
         ),
         tokens,
+        appleColors,
       ],
     );
-    final controlShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    );
+    final controlShape = tokens.superellipseShape(tokens.radiusControl);
     return base.copyWith(
       textTheme: typography,
       primaryTextTheme: typography.apply(
@@ -343,7 +457,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: SpringPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
@@ -396,7 +510,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         backgroundColor: grouped,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(maxWidth: 640),
-        shape: tokens.sheetShape,
+        shape: tokens.superellipseSheet,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: grouped,
@@ -411,8 +525,8 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         closeIconColor: foreground,
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+        shape: tokens.superellipseShape(
+          24,
           side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
@@ -469,9 +583,9 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!context.isSpotiFLAC) return child;
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final background = dark ? Colors.black : const Color(0xfff2f2f7);
-    final group = dark ? const Color(0xff1c1c1e) : Colors.white;
+    final appleColors = context.appleColors;
+    final background = appleColors.systemGroupedBackground;
+    final group = appleColors.secondarySystemGroupedBackground;
     return Theme(
       data: theme.copyWith(
         scaffoldBackgroundColor: background,
@@ -491,4 +605,214 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
       child: ColoredBox(color: background, child: child),
     );
   }
+}
+
+/// Exact iOS 26 / 27.2 ("Made by Sound") Inter Variable type scale from
+/// `APPLE_MUSIC_DNA.md`. Surfaces in Phase 1+ opt into these roles directly so
+/// [SpotiFLACTheme.build] preserves existing Material/bar line-height invariants.
+abstract final class AppleMusicTypography {
+  /// [ESTIMATE] Scale multiplier converting logical px to font pt for `opsz`
+  /// (`size * 0.75` vs `1.0` clamped to `[14, 32]`).
+  static const double opticalSizeScale = 0.75;
+
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
+
+  static TextStyle _role(
+    BuildContext context, {
+    required double size,
+    required double leading,
+    required FontWeight weight,
+    required double letterSpacing,
+    Color? color,
+    bool tabular = false,
+  }) {
+    final base = Theme.of(context).textTheme.bodyLarge;
+    final family = base?.fontFamily ?? 'Inter';
+    final resolvedWeight = weight.value < 400
+        ? FontWeight.w400
+        : (weight.value > 700 ? FontWeight.w700 : weight);
+    return TextStyle(
+      fontFamily: family,
+      fontSize: size,
+      height: leading / size,
+      fontWeight: resolvedWeight,
+      letterSpacing: letterSpacing,
+      color: color ?? context.appleColors.label,
+      fontFeatures: tabular ? tabularFigures : null,
+      fontVariations: family == 'Inter'
+          ? [
+              FontVariation.weight(resolvedWeight.value.toDouble()),
+              FontVariation.opticalSize(
+                (size * opticalSizeScale).clamp(14.0, 32.0),
+              ),
+            ]
+          : null,
+    );
+  }
+
+  static TextStyle largeTitle(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w700,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 34,
+    leading: 41,
+    weight: weight,
+    letterSpacing: -0.2,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle title1(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w700,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 28,
+    leading: 34,
+    weight: weight,
+    letterSpacing: -0.15,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle title2(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w700,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 22,
+    leading: 28,
+    weight: weight,
+    letterSpacing: -0.25,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle title3(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w600,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 20,
+    leading: 25,
+    weight: weight,
+    letterSpacing: -0.30,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle headline(
+    BuildContext context, {
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 17,
+    leading: 22,
+    weight: FontWeight.w600,
+    letterSpacing: -0.35,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle body(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 17,
+    leading: 22,
+    weight: weight,
+    letterSpacing: -0.35,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle callout(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 16,
+    leading: 21,
+    weight: weight,
+    letterSpacing: -0.25,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle subhead(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 15,
+    leading: 20,
+    weight: weight,
+    letterSpacing: -0.18,
+    color: color,
+    tabular: tabular,
+  );
+
+  static TextStyle footnote(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 13,
+    leading: 18,
+    weight: weight,
+    letterSpacing: -0.05,
+    color: color ?? context.appleColors.secondaryLabel,
+    tabular: tabular,
+  );
+
+  static TextStyle caption1(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 12,
+    leading: 16,
+    weight: weight,
+    letterSpacing: 0.0,
+    color: color ?? context.appleColors.secondaryLabel,
+    tabular: tabular,
+  );
+
+  static TextStyle caption2(
+    BuildContext context, {
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    bool tabular = false,
+  }) => _role(
+    context,
+    size: 11,
+    leading: 13,
+    weight: weight,
+    letterSpacing: 0.05,
+    color: color ?? context.appleColors.secondaryLabel,
+    tabular: tabular,
+  );
 }

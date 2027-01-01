@@ -8,7 +8,18 @@ class _ExtensionOverviewSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: const EdgeInsets.all(20), child: child);
-    if (context.isSpotiFLAC) return SpotiFLACGlassPanel(child: content);
+    if (context.isSpotiFLAC) {
+      return DecoratedBox(
+        decoration: ShapeDecoration(
+          color: context.appleColors.secondarySystemGroupedBackground,
+          shape: context.tokens.superellipseCard,
+        ),
+        child: ClipRSuperellipse(
+          borderRadius: context.tokens.borderRadiusCard,
+          child: content,
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Theme.of(
@@ -30,11 +41,12 @@ class _ExtensionDivider extends StatelessWidget {
   Widget build(BuildContext context) => settingsRowsConnected(context)
       ? const SizedBox.shrink()
       : Divider(
-          height: 1,
+          height: context.isSpotiFLAC ? context.tokens.hairlineWidth : 1,
+          thickness: context.isSpotiFLAC ? context.tokens.hairlineWidth : null,
           indent: indent,
           endIndent: 16,
           color: context.isSpotiFLAC
-              ? SpotiFLACTheme.metadataDividerColor(context)
+              ? context.appleColors.separator
               : Theme.of(
                   context,
                 ).colorScheme.outlineVariant.withValues(alpha: 0.3),
@@ -854,23 +866,36 @@ class _URLHandlerInfo extends StatelessWidget {
                   horizontal: 12,
                   vertical: 6,
                 ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: context.isSpotiFLAC
+                    ? ShapeDecoration(
+                        color: context.appleColors.tertiarySystemFill,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(
+                            context.tokens.radiusThumb,
+                          ),
+                        ),
+                      )
+                    : BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppIcon(
                       Icons.language,
                       size: 16,
-                      color: colorScheme.primary,
+                      color: context.isSpotiFLAC
+                          ? context.appleColors.accentPrimary
+                          : colorScheme.primary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       pattern,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface,
+                        color: context.isSpotiFLAC
+                            ? context.appleColors.label
+                            : colorScheme.onSurface,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -882,10 +907,21 @@ class _URLHandlerInfo extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: context.isSpotiFLAC
+                ? ShapeDecoration(
+                    color: context.appleColors.tertiarySystemBackground,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(
+                        context.tokens.radiusControl,
+                      ),
+                    ),
+                  )
+                : BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
             child: Row(
               children: [
                 AppIcon(

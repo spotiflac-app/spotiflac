@@ -242,9 +242,19 @@ class _HomeContinueListeningCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final artist = mediaItem.artist ?? '';
 
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
+
     return Material(
-      color: colorScheme.primaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      color: isApple
+          ? apple.secondarySystemBackground
+          : colorScheme.primaryContainer,
+      shape: isApple
+          ? RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(tokens.radiusSheet - 8),
+            )
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isDesktopPlatform
@@ -257,20 +267,37 @@ class _HomeContinueListeningCard extends ConsumerWidget {
           padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 16, 12),
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox.square(
-                  dimension: _coverSize,
-                  child: PlayerArtwork(
-                    artUri: mediaItem.artUri?.toString(),
-                    colorScheme: colorScheme,
-                    cacheWidth:
-                        (_coverSize * MediaQuery.devicePixelRatioOf(context))
-                            .round(),
-                    iconSize: 32,
-                  ),
-                ),
-              ),
+              isApple
+                  ? ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(tokens.radiusCard),
+                      child: SizedBox.square(
+                        dimension: _coverSize,
+                        child: PlayerArtwork(
+                          artUri: mediaItem.artUri?.toString(),
+                          colorScheme: colorScheme,
+                          cacheWidth:
+                              (_coverSize *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                          iconSize: 32,
+                        ),
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox.square(
+                        dimension: _coverSize,
+                        child: PlayerArtwork(
+                          artUri: mediaItem.artUri?.toString(),
+                          colorScheme: colorScheme,
+                          cacheWidth:
+                              (_coverSize *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                          iconSize: 32,
+                        ),
+                      ),
+                    ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -427,41 +454,67 @@ class _HomeShelfTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final tokens = context.tokens;
+    final tileShape = isApple
+        ? RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusCover),
+          )
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
     return Semantics(
       button: true,
       label: semanticLabel,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        customBorder: isApple ? tileShape : null,
+        borderRadius: isApple ? null : BorderRadius.circular(20),
         child: SizedBox(
           width: _homeShelfCoverSize,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox.square(
-                  dimension: _homeShelfCoverSize,
-                  child: cover,
-                ),
-              ),
+              isApple
+                  ? ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(tokens.radiusCover),
+                      child: SizedBox.square(
+                        dimension: _homeShelfCoverSize,
+                        child: cover,
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox.square(
+                        dimension: _homeShelfCoverSize,
+                        child: cover,
+                      ),
+                    ),
               const SizedBox(height: 8),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.labelLarge?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
+                style: isApple
+                    ? AppleMusicTypography.subhead(context).copyWith(
+                        color: apple.label,
+                        fontWeight: FontWeight.w600,
+                      )
+                    : textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
               ),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: isApple
+                    ? AppleMusicTypography.footnote(
+                        context,
+                      ).copyWith(color: apple.secondaryLabel)
+                    : textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
               ),
             ],
           ),
@@ -577,10 +630,16 @@ class _HomeLibraryTile extends StatelessWidget {
       child: SizedBox.square(
         dimension: _homeShelfCoverSize,
         child: Material(
-          color: colorScheme.surfaceContainerHigh,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
+          color: context.isSpotiFLAC
+              ? context.appleColors.secondarySystemBackground
+              : colorScheme.surfaceContainerHigh,
+          shape: context.isSpotiFLAC
+              ? RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(
+                    context.tokens.radiusCard,
+                  ),
+                )
+              : RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => ShellNavigationService.requestTab(ShellTab.library),
@@ -780,9 +839,15 @@ class _HomeShortcutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Material(
-      color: container,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      color: isApple ? apple.secondarySystemBackground : container,
+      shape: isApple
+          ? RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+            )
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -791,15 +856,24 @@ class _HomeShortcutTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HomeIconBadge(icon: icon, color: badge, onColor: onBadge),
+              _HomeIconBadge(
+                icon: icon,
+                color: isApple ? apple.tertiarySystemFill : badge,
+                onColor: isApple ? apple.label : onBadge,
+              ),
               const SizedBox(height: 16),
               Text(
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(color: onContainer),
+                style: isApple
+                    ? AppleMusicTypography.subhead(context).copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: apple.label,
+                      )
+                    : Theme.of(
+                        context,
+                      ).textTheme.titleSmall?.copyWith(color: onContainer),
               ),
             ],
           ),

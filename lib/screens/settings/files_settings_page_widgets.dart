@@ -199,15 +199,24 @@ class _FilenameFormatEditorSheetState
     return ActionChip(
       label: Text(tag),
       onPressed: () => _insertTag(tag),
-      backgroundColor: colorScheme.surfaceContainerHighest.withValues(
-        alpha: 0.5,
-      ),
+      backgroundColor: context.isSpotiFLAC
+          ? context.appleColors.tertiarySystemFill
+          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       side: BorderSide.none,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: TextStyle(
-        color: colorScheme.onSurface,
-        fontWeight: FontWeight.w500,
-      ),
+      shape: context.isSpotiFLAC
+          ? RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(context.tokens.radiusControl),
+            )
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      labelStyle: context.isSpotiFLAC
+          ? AppleMusicTypography.subhead(context).copyWith(
+              color: context.appleColors.label,
+              fontWeight: FontWeight.w500,
+            )
+          : TextStyle(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
     );
   }
 
@@ -309,9 +318,15 @@ class _FilenameFormatEditorSheetState
                   onPressed: () => Navigator.pop(context),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: context.isSpotiFLAC
+                        ? RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusControl,
+                            ),
+                          )
+                        : RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                   ),
                   child: Text(context.l10n.dialogCancel),
                 ),
@@ -328,10 +343,20 @@ class _FilenameFormatEditorSheetState
                           Navigator.pop(context);
                         },
                   style: FilledButton.styleFrom(
+                    backgroundColor: context.isSpotiFLAC
+                        ? context.appleColors.accentPrimary
+                        : null,
+                    foregroundColor: context.isSpotiFLAC ? Colors.white : null,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: context.isSpotiFLAC
+                        ? RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusControl,
+                            ),
+                          )
+                        : RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                   ),
                   child: Text(context.l10n.dialogSave),
                 ),

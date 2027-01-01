@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,8 @@ import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/screens/now_playing_screen.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
+import 'package:spotiflac/widgets/mini_player.dart';
+import 'package:spotiflac/widgets/player_expand_host.dart';
 
 const _sheet = Key('player-sheet');
 
@@ -275,4 +278,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('MiniPlayer interactive expand follows finger and can be interrupted', (
+    tester,
+  ) async {
+    const item = MediaItem(
+      id: 'track-1',
+      title: 'Track One',
+      artist: 'Artist One',
+      duration: Duration(minutes: 3),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentMediaItemProvider.overrideWithBuild(
+            (ref, notifier) => Stream.value(item),
+          ),
+          playbackPlayingProvider.overrideWithValue(false),
+          playbackLoadingProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          theme: SpotiFLACTheme.build(Brightness.dark),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PlayerExpandHost(
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: MiniPlayer(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // Paused artwork scales down cleanly.
+    final scales = tester.widgetList<AnimatedScale>(find.byType(AnimatedScale));
+    expect(scales.any((s) => s.scale == 0.90), isTrue);
+
+    final hostContext = tester.element(find.byType(MiniPlayer));
+    final expandCtrl = PlayerExpandScope.maybeOf(hostContext)!;
+
+    // Drag up partially, verify interactive tracking is active without pushing
+    // NowPlaying yet, then interrupt downward and release to stay collapsed.
+    final center = tester.getCenter(find.text('Track One'));
+    final drag = await tester.startGesture(center);
+    await drag.moveBy(const Offset(0, -140));
+    await tester.pump();
+    expect(expandCtrl.isExpanding, isTrue);
+
+    await drag.moveBy(const Offset(0, 120));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+
+    expect(expandCtrl.isExpanding, isFalse);
+    expect(find.byType(NowPlayingScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -215,11 +215,13 @@ class _Artwork extends StatelessWidget {
             ),
     );
     if (artist) return AppShapeClip(kind: AppShapes.artist, child: image);
-    final radius = context.isSpotiFLAC
-        ? size * 0.06
-        : size >= 120
-        ? 28.0
-        : 12.0;
+    if (context.isSpotiFLAC) {
+      return ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(size * 0.06),
+        child: image,
+      );
+    }
+    final radius = size >= 120 ? 28.0 : 12.0;
     return ClipRRect(borderRadius: BorderRadius.circular(radius), child: image);
   }
 }
@@ -394,9 +396,15 @@ class _MonthChart extends StatelessWidget {
                                 color: month == highlight
                                     ? accent
                                     : accent.withValues(alpha: 0.3),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                                shape: context.isSpotiFLAC
+                                    ? RoundedSuperellipseBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          context.tokens.radiusThumb,
+                                        ),
+                                      )
+                                    : RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
                               ),
                               child: const SizedBox(width: double.infinity),
                             ),

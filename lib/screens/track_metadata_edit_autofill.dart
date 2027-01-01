@@ -623,11 +623,19 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
                   ? null
                   : _fetchFromMusicBrainz,
               style: OutlinedButton.styleFrom(
-                backgroundColor: cs.surfaceContainerHigh,
+                backgroundColor: context.isSpotiFLAC
+                    ? context.appleColors.tertiarySystemFill
+                    : cs.surfaceContainerHigh,
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: context.isSpotiFLAC
+                    ? RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(
+                          context.tokens.radiusControl,
+                        ),
+                      )
+                    : RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
               ),
               icon: _fetchingMusicBrainz
                   ? const AppLoadingIndicator(size: 16, strokeWidth: 2)
@@ -679,23 +687,47 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
           const SizedBox(height: 8),
           if (preview.coverPath case final coverPath?) ...[
             Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.file(
-                  File(coverPath),
-                  width: 112,
-                  height: 112,
-                  fit: BoxFit.cover,
-                  cacheWidth: (112 * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                  cacheHeight: (112 * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                  filterQuality: FilterQuality.low,
-                  semanticLabel:
-                      context.l10n.editMetadataAutoFillCoverAvailable,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
+              child: context.isSpotiFLAC
+                  ? ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(
+                        context.tokens.radiusCover,
+                      ),
+                      child: Image.file(
+                        File(coverPath),
+                        width: 112,
+                        height: 112,
+                        fit: BoxFit.cover,
+                        cacheWidth:
+                            (112 * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        cacheHeight:
+                            (112 * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        filterQuality: FilterQuality.low,
+                        semanticLabel:
+                            context.l10n.editMetadataAutoFillCoverAvailable,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        File(coverPath),
+                        width: 112,
+                        height: 112,
+                        fit: BoxFit.cover,
+                        cacheWidth:
+                            (112 * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        cacheHeight:
+                            (112 * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        filterQuality: FilterQuality.low,
+                        semanticLabel:
+                            context.l10n.editMetadataAutoFillCoverAvailable,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
             ),
             if (preview.coverDetails case final details?) ...[
               const SizedBox(height: 6),

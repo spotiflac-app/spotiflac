@@ -580,20 +580,31 @@ extension _ArtistScreenSections on _ArtistScreenState {
   }
 
   Widget _buildSpotiFLACFeaturedAlbum(BuildContext context, ArtistAlbum album) {
+    final apple = context.appleColors;
+    final tokens = context.tokens;
+    final cardShape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(tokens.radiusCard),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      padding: EdgeInsets.fromLTRB(
+        tokens.marginScreen,
+        tokens.gapSection,
+        tokens.marginScreen,
+        0,
+      ),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
+        color: apple.secondarySystemBackground,
+        shape: cardShape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          customBorder: cardShape,
           onTap: () => _navigateToAlbum(album),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
+                ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(tokens.radiusThumb),
                   child: SizedBox.square(
                     dimension: 76,
                     child: album.coverUrl != null
@@ -601,7 +612,11 @@ extension _ArtistScreenSections on _ArtistScreenState {
                             imageUrl: album.coverUrl!,
                             fit: BoxFit.cover,
                           )
-                        : const Icon(CupertinoIcons.square_stack, size: 32),
+                        : Icon(
+                            CupertinoIcons.square_stack,
+                            size: 32,
+                            color: apple.secondaryLabel,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -612,29 +627,35 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       if (album.releaseDate.isNotEmpty)
                         Text(
                           album.releaseDate.split('-').first,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.7),
-                          ),
+                          style: AppleMusicTypography.caption1(context)
+                              .copyWith(
+                                color: apple.secondaryLabel,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
                       const SizedBox(height: 4),
                       Text(
                         album.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
+                        style: AppleMusicTypography.subhead(context).copyWith(
                           fontWeight: FontWeight.w600,
+                          color: apple.label,
                         ),
                       ),
                       if (album.totalTracks > 0) ...[
                         const SizedBox(height: 4),
                         Text(
                           context.l10n.tracksCount(album.totalTracks),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.7),
-                          ),
+                          style: AppleMusicTypography.caption1(context)
+                              .copyWith(
+                                color: apple.secondaryLabel,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
                       ],
                     ],
@@ -644,7 +665,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 Icon(
                   CupertinoIcons.forward,
                   size: 14,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: apple.tertiaryLabel,
                 ),
               ],
             ),
@@ -823,29 +844,67 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       ? DownloadableCover(
                           coverUrl: track.coverUrl,
                           baseName: '${track.artistName} - ${track.name}',
-                          child: CachedCoverImage(
-                            imageUrl: track.coverUrl!,
-                            width: 48,
-                            height: 48,
-                            borderRadius: BorderRadius.circular(4),
-                            placeholder: (context, url) => ShimmerLoading(
-                              child: Container(
-                                width: 48,
-                                height: 48,
-                                color: colorScheme.surfaceContainerHighest,
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              width: 48,
-                              height: 48,
-                              color: colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.music_note,
-                                color: colorScheme.onSurfaceVariant,
-                                size: 24,
-                              ),
-                            ),
-                          ),
+                          child: context.isSpotiFLAC
+                              ? ClipRSuperellipse(
+                                  borderRadius:
+                                      context.tokens.borderRadiusThumb,
+                                  child: CachedCoverImage(
+                                    imageUrl: track.coverUrl!,
+                                    width: 48,
+                                    height: 48,
+                                    placeholder: (context, url) =>
+                                        ShimmerLoading(
+                                          child: Container(
+                                            width: 48,
+                                            height: 48,
+                                            color: context
+                                                .appleColors
+                                                .secondarySystemBackground,
+                                          ),
+                                        ),
+                                    errorWidget: (context, url, error) =>
+                                        Container(
+                                          width: 48,
+                                          height: 48,
+                                          color: context
+                                              .appleColors
+                                              .secondarySystemBackground,
+                                          child: Icon(
+                                            Icons.music_note,
+                                            color: context
+                                                .appleColors
+                                                .secondaryLabel,
+                                            size: 24,
+                                          ),
+                                        ),
+                                  ),
+                                )
+                              : CachedCoverImage(
+                                  imageUrl: track.coverUrl!,
+                                  width: 48,
+                                  height: 48,
+                                  borderRadius: BorderRadius.circular(4),
+                                  placeholder: (context, url) => ShimmerLoading(
+                                    child: Container(
+                                      width: 48,
+                                      height: 48,
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        width: 48,
+                                        height: 48,
+                                        color:
+                                            colorScheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          Icons.music_note,
+                                          color: colorScheme.onSurfaceVariant,
+                                          size: 24,
+                                        ),
+                                      ),
+                                ),
                         )
                       : Container(
                           width: 48,
@@ -864,13 +923,12 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       children: [
                         Text(
                           track.name,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontSize: context.isSpotiFLAC ? 17 : null,
-                                fontWeight: context.isSpotiFLAC
-                                    ? FontWeight.w400
-                                    : FontWeight.w500,
-                              ),
+                          style: context.isSpotiFLAC
+                              ? AppleMusicTypography.body(
+                                  context,
+                                ).copyWith(color: context.appleColors.label)
+                              : Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -887,13 +945,19 @@ extension _ArtistScreenSections on _ArtistScreenState {
                                     artistName: track.artistName,
                                     coverUrl: track.coverUrl,
                                     extensionId: widget.extensionId,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontSize: context.isSpotiFLAC
-                                              ? 15
-                                              : null,
-                                        ),
+                                    style: context.isSpotiFLAC
+                                        ? AppleMusicTypography.subhead(
+                                            context,
+                                          ).copyWith(
+                                            color: context
+                                                .appleColors
+                                                .secondaryLabel,
+                                          )
+                                        : Theme.of(
+                                            context,
+                                          ).textTheme.bodySmall?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -926,9 +990,9 @@ extension _ArtistScreenSections on _ArtistScreenState {
               end: 20,
               bottom: 0,
               child: Divider(
-                height: 1,
-                thickness: 0.5,
-                color: Colors.white.withValues(alpha: 0.12),
+                height: context.tokens.hairlineWidth,
+                thickness: context.tokens.hairlineWidth,
+                color: context.appleColors.separator,
               ),
             ),
           ],
@@ -1201,56 +1265,127 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       coverUrl: album.coverUrl,
                       baseName: '${album.artists} - ${album.name}',
                       enabled: !isSelectionMode,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: album.coverUrl != null
-                            ? CachedCoverImage(
-                                imageUrl: album.coverUrl!,
-                                width: tileSize,
-                                height: tileSize,
-                                fit: BoxFit.cover,
-                                memCacheWidth: (tileSize * 2).round(),
-                                memCacheHeight: (tileSize * 2).round(),
-                                placeholder: (context, url) => ShimmerLoading(
-                                  child: Container(
-                                    color: colorScheme.surfaceContainerHighest,
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) => Container(
-                                  color: colorScheme.surfaceContainerHighest,
-                                  child: Icon(
-                                    Icons.album,
-                                    color: colorScheme.onSurfaceVariant,
-                                    size: 40,
-                                  ),
-                                ),
-                              )
-                            : Container(
-                                color: colorScheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.album,
-                                  color: colorScheme.onSurfaceVariant,
-                                  size: 40,
-                                ),
+                      child: context.isSpotiFLAC
+                          ? ClipRSuperellipse(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusCover,
                               ),
-                      ),
+                              child: album.coverUrl != null
+                                  ? CachedCoverImage(
+                                      imageUrl: album.coverUrl!,
+                                      width: tileSize,
+                                      height: tileSize,
+                                      fit: BoxFit.cover,
+                                      memCacheWidth: (tileSize * 2).round(),
+                                      memCacheHeight: (tileSize * 2).round(),
+                                      placeholder: (context, url) =>
+                                          ShimmerLoading(
+                                            child: Container(
+                                              color: colorScheme
+                                                  .surfaceContainerHighest,
+                                            ),
+                                          ),
+                                      errorWidget: (context, url, error) =>
+                                          Container(
+                                            color: colorScheme
+                                                .surfaceContainerHighest,
+                                            child: Icon(
+                                              Icons.album,
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                              size: 40,
+                                            ),
+                                          ),
+                                    )
+                                  : Container(
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.album,
+                                        color: colorScheme.onSurfaceVariant,
+                                        size: 40,
+                                      ),
+                                    ),
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: album.coverUrl != null
+                                  ? CachedCoverImage(
+                                      imageUrl: album.coverUrl!,
+                                      width: tileSize,
+                                      height: tileSize,
+                                      fit: BoxFit.cover,
+                                      memCacheWidth: (tileSize * 2).round(),
+                                      memCacheHeight: (tileSize * 2).round(),
+                                      placeholder: (context, url) =>
+                                          ShimmerLoading(
+                                            child: Container(
+                                              color: colorScheme
+                                                  .surfaceContainerHighest,
+                                            ),
+                                          ),
+                                      errorWidget: (context, url, error) =>
+                                          Container(
+                                            color: colorScheme
+                                                .surfaceContainerHighest,
+                                            child: Icon(
+                                              Icons.album,
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                              size: 40,
+                                            ),
+                                          ),
+                                    )
+                                  : Container(
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.album,
+                                        color: colorScheme.onSurfaceVariant,
+                                        size: 40,
+                                      ),
+                                    ),
+                            ),
                     ),
                     if (isSelected || showsSelectionBar)
                       Positioned.fill(
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: isSelected
-                                ? colorScheme.primary.withValues(alpha: 0.3)
-                                : Colors.black.withValues(alpha: 0.1),
-                            border: isSelected
-                                ? Border.all(
-                                    color: colorScheme.primary,
-                                    width: 3,
-                                  )
-                                : null,
-                          ),
+                          duration: AppMotion.appleSnappy(context).duration,
+                          curve: AppMotion.appleSnappy(context).curve,
+                          decoration: context.isSpotiFLAC
+                              ? ShapeDecoration(
+                                  shape: RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      context.tokens.radiusCover,
+                                    ),
+                                    side: isSelected
+                                        ? BorderSide(
+                                            color: context
+                                                .appleColors
+                                                .accentPrimary,
+                                            width: 3,
+                                          )
+                                        : BorderSide.none,
+                                  ),
+                                  color: isSelected
+                                      ? context.appleColors.accentPrimary
+                                            .withValues(alpha: 0.28)
+                                      : Colors.black.withValues(alpha: 0.1),
+                                )
+                              : BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  color: isSelected
+                                      ? colorScheme.primary.withValues(
+                                          alpha: 0.3,
+                                        )
+                                      : Colors.black.withValues(alpha: 0.1),
+                                  border: isSelected
+                                      ? Border.all(
+                                          color: colorScheme.primary,
+                                          width: 3,
+                                        )
+                                      : null,
+                                ),
                         ),
                       ),
                     if (showsSelectionBar)

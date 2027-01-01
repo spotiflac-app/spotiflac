@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/widgets/discard_changes_dialog.dart';
 import 'package:spotiflac/widgets/priority_settings_scaffold.dart';
@@ -320,12 +322,21 @@ class _DisabledProviderItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isDark
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final backgroundColor = isApple
+        ? apple.secondarySystemGroupedBackground
+        : isDark
         ? Color.alphaBlend(
             Colors.white.withValues(alpha: 0.03),
             colorScheme.surface,
           )
         : colorScheme.surfaceContainerLow;
+    final shape = isApple
+        ? RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+          )
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -333,9 +344,9 @@ class _DisabledProviderItem extends StatelessWidget {
         opacity: 0.6,
         child: Material(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(16),
+          shape: shape,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            customBorder: shape,
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

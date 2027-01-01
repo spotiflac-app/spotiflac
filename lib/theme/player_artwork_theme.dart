@@ -58,6 +58,23 @@ class PlayerArtworkTheme extends StatefulWidget {
     return p.isAbsolute(artUri) ? artUri : null;
   }
 
+  /// Whether [artUri] resolves to a bright cover whose luminance crosses
+  /// [CoverPalette.brightCoverLuminanceThreshold].
+  static bool isBrightFor(String? artUri, Brightness brightness) {
+    final source = paletteSource(artUri);
+    if (source == null) return false;
+    return CoverPalette.isBrightSource(source, brightness);
+  }
+
+  /// Foreground ink polarity for floating controls over [artUri].
+  static Color foregroundOnArtwork(String? artUri, Brightness brightness) {
+    final source = paletteSource(artUri);
+    final color = source == null
+        ? null
+        : CoverPalette.sourceColor(source, brightness);
+    return CoverPalette.foregroundOnArtwork(color);
+  }
+
   @override
   State<PlayerArtworkTheme> createState() => _PlayerArtworkThemeState();
 }

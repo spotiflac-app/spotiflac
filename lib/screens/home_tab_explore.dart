@@ -69,13 +69,22 @@ extension _HomeTabExploreUI on _HomeTabState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(16 + inset, 20, 16 + inset, 12),
+          padding: EdgeInsets.fromLTRB(
+            16 + inset,
+            context.isSpotiFLAC ? context.tokens.gapSection : 20,
+            16 + inset,
+            12,
+          ),
           child: Text(
             section.title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: isTablet ? 20 : null,
-              fontWeight: FontWeight.bold,
-            ),
+            style: context.isSpotiFLAC
+                ? AppleMusicTypography.title2(
+                    context,
+                  ).copyWith(color: context.appleColors.label)
+                : Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: isTablet ? 20 : null,
+                    fontWeight: FontWeight.bold,
+                  ),
           ),
         ),
         SizedBox(
@@ -213,45 +222,95 @@ extension _HomeTabExploreUI on _HomeTabState {
                   baseName: item.artists.isEmpty
                       ? item.name
                       : '${item.artists} - ${item.name}',
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      isArtist ? coverSize / 2 : 10,
-                    ),
-                    child: item.coverUrl != null && item.coverUrl!.isNotEmpty
-                        ? CachedCoverImage(
-                            imageUrl: item.coverUrl!,
-                            width: coverSize,
-                            height: coverSize,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => ShimmerLoading(
-                              child: Container(
-                                width: coverSize,
-                                height: coverSize,
-                                color: colorScheme.surfaceContainerHighest,
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              width: coverSize,
-                              height: coverSize,
-                              color: colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                _getIconForType(item.type),
-                                color: colorScheme.onSurfaceVariant,
-                                size: iconSize,
-                              ),
-                            ),
-                          )
-                        : Container(
-                            width: coverSize,
-                            height: coverSize,
-                            color: colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              _getIconForType(item.type),
-                              color: colorScheme.onSurfaceVariant,
-                              size: iconSize,
-                            ),
+                  child: context.isSpotiFLAC
+                      ? ClipRSuperellipse(
+                          borderRadius: BorderRadius.circular(
+                            isArtist
+                                ? coverSize / 2
+                                : context.tokens.radiusCover,
                           ),
-                  ),
+                          child:
+                              item.coverUrl != null && item.coverUrl!.isNotEmpty
+                              ? CachedCoverImage(
+                                  imageUrl: item.coverUrl!,
+                                  width: coverSize,
+                                  height: coverSize,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => ShimmerLoading(
+                                    child: Container(
+                                      width: coverSize,
+                                      height: coverSize,
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        width: coverSize,
+                                        height: coverSize,
+                                        color:
+                                            colorScheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          _getIconForType(item.type),
+                                          color: colorScheme.onSurfaceVariant,
+                                          size: iconSize,
+                                        ),
+                                      ),
+                                )
+                              : Container(
+                                  width: coverSize,
+                                  height: coverSize,
+                                  color: colorScheme.surfaceContainerHighest,
+                                  child: Icon(
+                                    _getIconForType(item.type),
+                                    color: colorScheme.onSurfaceVariant,
+                                    size: iconSize,
+                                  ),
+                                ),
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            isArtist ? coverSize / 2 : 10,
+                          ),
+                          child:
+                              item.coverUrl != null && item.coverUrl!.isNotEmpty
+                              ? CachedCoverImage(
+                                  imageUrl: item.coverUrl!,
+                                  width: coverSize,
+                                  height: coverSize,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => ShimmerLoading(
+                                    child: Container(
+                                      width: coverSize,
+                                      height: coverSize,
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        width: coverSize,
+                                        height: coverSize,
+                                        color:
+                                            colorScheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          _getIconForType(item.type),
+                                          color: colorScheme.onSurfaceVariant,
+                                          size: iconSize,
+                                        ),
+                                      ),
+                                )
+                              : Container(
+                                  width: coverSize,
+                                  height: coverSize,
+                                  color: colorScheme.surfaceContainerHighest,
+                                  child: Icon(
+                                    _getIconForType(item.type),
+                                    color: colorScheme.onSurfaceVariant,
+                                    size: iconSize,
+                                  ),
+                                ),
+                        ),
                 ),
                 const SizedBox(height: 8),
                 ExplicitTrackTitle(
@@ -260,14 +319,18 @@ extension _HomeTabExploreUI on _HomeTabState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: isArtist ? TextAlign.center : TextAlign.start,
-                  style:
-                      (isTablet
-                              ? Theme.of(context).textTheme.titleMedium
-                              : Theme.of(context).textTheme.bodyMedium)
-                          ?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
+                  style: context.isSpotiFLAC
+                      ? AppleMusicTypography.subhead(context).copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.appleColors.label,
+                        )
+                      : (isTablet
+                                ? Theme.of(context).textTheme.titleMedium
+                                : Theme.of(context).textTheme.bodyMedium)
+                            ?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
                 ),
                 if (item.artists.isNotEmpty && !isArtist)
                   ClickableArtistName(
@@ -276,10 +339,14 @@ extension _HomeTabExploreUI on _HomeTabState {
                     extensionId: item.providerId,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: isTablet ? 14 : 12,
-                    ),
+                    style: context.isSpotiFLAC
+                        ? AppleMusicTypography.footnote(
+                            context,
+                          ).copyWith(color: context.appleColors.secondaryLabel)
+                        : Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: isTablet ? 14 : 12,
+                          ),
                   ),
               ],
             ),
@@ -448,25 +515,51 @@ extension _HomeTabExploreUI on _HomeTabState {
                   DownloadableCover(
                     coverUrl: item.coverUrl,
                     baseName: '${item.artists} - ${item.name}',
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: item.coverUrl != null && item.coverUrl!.isNotEmpty
-                          ? CachedCoverImage(
-                              imageUrl: item.coverUrl!,
-                              width: 64,
-                              height: 64,
-                              fit: BoxFit.cover,
-                            )
-                          : Container(
-                              width: 64,
-                              height: 64,
-                              color: colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.music_note,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                    child: context.isSpotiFLAC
+                        ? ClipRSuperellipse(
+                            borderRadius: BorderRadius.circular(
+                              context.tokens.radiusThumb,
                             ),
-                    ),
+                            child:
+                                item.coverUrl != null &&
+                                    item.coverUrl!.isNotEmpty
+                                ? CachedCoverImage(
+                                    imageUrl: item.coverUrl!,
+                                    width: 64,
+                                    height: 64,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    width: 64,
+                                    height: 64,
+                                    color: colorScheme.surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.music_note,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child:
+                                item.coverUrl != null &&
+                                    item.coverUrl!.isNotEmpty
+                                ? CachedCoverImage(
+                                    imageUrl: item.coverUrl!,
+                                    width: 64,
+                                    height: 64,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    width: 64,
+                                    height: 64,
+                                    color: colorScheme.surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.music_note,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                          ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -663,7 +756,13 @@ extension _HomeTabExploreUI on _HomeTabState {
           excludeSemantics: true,
           child: Material(
             color: fill,
-            borderRadius: BorderRadius.circular(tokens.radiusCard),
+            shape: context.isSpotiFLAC
+                ? RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(tokens.radiusCard),
+                  )
+                : RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(tokens.radiusCard),
+                  ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => _openExploreSection(section),
@@ -809,6 +908,67 @@ class _ExploreSectionPage extends StatelessWidget {
     final radius = BorderRadius.circular(context.tokens.radiusThumb);
     final cover = item.coverUrl;
     final description = item.description?.trim() ?? '';
+    final cardBody = SizedBox(
+      width: width,
+      height: width * 2 / 3,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CachedCoverImage(
+            imageUrl: item.featuredCoverUrl!,
+            errorWidget: (context, url, error) =>
+                ColoredBox(color: colorScheme.surfaceContainerHighest),
+          ),
+          if (description.isNotEmpty)
+            // The caption sits on artwork; dim its lower edge.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x99000000)],
+                  stops: [0.55, 1],
+                ),
+              ),
+            ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 14,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    description,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (item.type == 'album' &&
+                    cover != null &&
+                    cover.isNotEmpty &&
+                    cover != item.featuredCoverUrl) ...[
+                  const SizedBox(width: 12),
+                  CachedCoverImage(
+                    imageUrl: cover,
+                    width: width * 0.16,
+                    height: width * 0.16,
+                    borderRadius: BorderRadius.circular(width * 0.02),
+                    errorWidget: (context, url, error) =>
+                        const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return Builder(
       builder: (itemContext) => InkWell(
         borderRadius: radius,
@@ -840,69 +1000,9 @@ class _ExploreSectionPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: radius,
-              child: SizedBox(
-                width: width,
-                height: width * 2 / 3,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CachedCoverImage(
-                      imageUrl: item.featuredCoverUrl!,
-                      errorWidget: (context, url, error) => ColoredBox(
-                        color: colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-                    if (description.isNotEmpty)
-                      // The caption sits on artwork; dim its lower edge.
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x00000000), Color(0x99000000)],
-                            stops: [0.55, 1],
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 14,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              description,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          if (item.type == 'album' &&
-                              cover != null &&
-                              cover.isNotEmpty &&
-                              cover != item.featuredCoverUrl) ...[
-                            const SizedBox(width: 12),
-                            CachedCoverImage(
-                              imageUrl: cover,
-                              width: width * 0.16,
-                              height: width * 0.16,
-                              borderRadius: radius,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            context.isSpotiFLAC
+                ? ClipRSuperellipse(borderRadius: radius, child: cardBody)
+                : ClipRRect(borderRadius: radius, child: cardBody),
           ],
         ),
       ),
@@ -924,28 +1024,51 @@ class _ExploreSectionPage extends StatelessWidget {
         onTap: () => onOpen(item, itemContext),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(context.tokens.radiusThumb),
-              child: SizedBox.square(
-                dimension: coverSize,
-                child: cover != null && cover.isNotEmpty
-                    ? CachedCoverImage(
-                        imageUrl: cover,
-                        width: coverSize,
-                        height: coverSize,
-                        errorWidget: (context, url, error) => fallback(),
-                      )
-                    : fallback(),
-              ),
-            ),
+            context.isSpotiFLAC
+                ? ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusThumb,
+                    ),
+                    child: SizedBox.square(
+                      dimension: coverSize,
+                      child: cover != null && cover.isNotEmpty
+                          ? CachedCoverImage(
+                              imageUrl: cover,
+                              width: coverSize,
+                              height: coverSize,
+                              errorWidget: (context, url, error) => fallback(),
+                            )
+                          : fallback(),
+                    ),
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusThumb,
+                    ),
+                    child: SizedBox.square(
+                      dimension: coverSize,
+                      child: cover != null && cover.isNotEmpty
+                          ? CachedCoverImage(
+                              imageUrl: cover,
+                              width: coverSize,
+                              height: coverSize,
+                              errorWidget: (context, url, error) => fallback(),
+                            )
+                          : fallback(),
+                    ),
+                  ),
             const SizedBox(width: 12),
             Expanded(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                      width: 0.5,
+                      color: context.isSpotiFLAC
+                          ? context.appleColors.separator
+                          : colorScheme.outlineVariant.withValues(alpha: 0.6),
+                      width: context.isSpotiFLAC
+                          ? context.tokens.hairlineWidth
+                          : 0.5,
                     ),
                   ),
                 ),

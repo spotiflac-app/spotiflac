@@ -15,6 +15,7 @@ import 'package:spotiflac/services/metadata_cover_resources.dart';
 import 'package:spotiflac/services/metadata_autofill_service.dart';
 import 'package:spotiflac/services/metadata_persistence_service.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
 import 'package:spotiflac/utils/artist_utils.dart';
@@ -377,21 +378,36 @@ class _EditMetadataSheetState extends State<EditMetadataSheet> {
                           icon: const Icon(Icons.check, size: 18),
                           label: Text(context.l10n.dialogSave),
                           style: FilledButton.styleFrom(
+                            backgroundColor: context.isSpotiFLAC
+                                ? context.appleColors.accentPrimary
+                                : null,
+                            foregroundColor: context.isSpotiFLAC
+                                ? Colors.white
+                                : null,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 12,
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                            shape: context.isSpotiFLAC
+                                ? const StadiumBorder()
+                                : RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                           ),
                         ),
                     ],
                   ),
                 ),
                 Divider(
-                  height: 1,
-                  color: cs.outlineVariant.withValues(alpha: 0.5),
+                  height: context.isSpotiFLAC
+                      ? context.tokens.hairlineWidth
+                      : 1,
+                  thickness: context.isSpotiFLAC
+                      ? context.tokens.hairlineWidth
+                      : null,
+                  color: context.isSpotiFLAC
+                      ? context.appleColors.separator
+                      : cs.outlineVariant.withValues(alpha: 0.5),
                 ),
                 Expanded(
                   child: ListView(
@@ -508,13 +524,21 @@ class _EditMetadataSheetState extends State<EditMetadataSheet> {
                                   ? null
                                   : _findLyricsOnline,
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: cs.surfaceContainerHigh,
+                                backgroundColor: context.isSpotiFLAC
+                                    ? context.appleColors.tertiarySystemFill
+                                    : cs.surfaceContainerHigh,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                                shape: context.isSpotiFLAC
+                                    ? RoundedSuperellipseBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          context.tokens.radiusControl,
+                                        ),
+                                      )
+                                    : RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
                               ),
                               icon: const Icon(Icons.manage_search),
                               label: Text(

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:spotiflac/theme/app_motion.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 
@@ -87,20 +90,74 @@ class AppContentCard extends StatelessWidget {
             : child,
       );
     }
+    final tokens = context.tokens;
+    final apple = context.appleColors;
     final content = DividerTheme(
-      data: DividerTheme.of(
-        context,
-      ).copyWith(color: SpotiFLACTheme.metadataDividerColor(context)),
+      data: DividerTheme.of(context).copyWith(color: apple.separator),
       child: child,
     );
+    final effectiveShape = shape ?? tokens.superellipseCard;
+    final fillColor = preserveColor ? color : apple.secondarySystemBackground;
+    final interactive = onTap != null || onLongPress != null;
     final surface = Material(
-      color: preserveColor ? color : SpotiFLACTheme.controlFill(context),
-      borderRadius: BorderRadius.circular(28),
+      color: fillColor,
+      shape: effectiveShape,
       clipBehavior: Clip.antiAlias,
-      child: onTap != null || onLongPress != null
-          ? InkWell(onTap: onTap, onLongPress: onLongPress, child: content)
+      child: interactive
+          ? InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              highlightColor: apple.tertiarySystemFill,
+              splashFactory: NoSplash.splashFactory,
+              child: content,
+            )
           : content,
     );
-    return margin == null ? surface : Padding(padding: margin!, child: surface);
+    final result = interactive
+        ? _ApplePressScale(onTap: onTap != null, child: surface)
+        : surface;
+    return margin == null ? result : Padding(padding: margin!, child: result);
+  }
+}
+
+class _ApplePressScale extends StatefulWidget {
+  const _ApplePressScale({required this.onTap, required this.child});
+
+  final bool onTap;
+  final Widget child;
+
+  @override
+  State<_ApplePressScale> createState() => _ApplePressScaleState();
+}
+
+class _ApplePressScaleState extends State<_ApplePressScale> {
+  bool _pressed = false;
+
+  void _setPressed(bool next) {
+    if (_pressed == next) return;
+    setState(() => _pressed = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final release = AppMotion.appleMicroTap(context);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        if (widget.onTap) HapticFeedback.lightImpact();
+        _setPressed(true);
+      },
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: _pressed
+            ? const Duration(milliseconds: 60)
+            : release.duration,
+        curve: _pressed ? Curves.easeOut : release.curve,
+        child: widget.child,
+      ),
+    );
   }
 }

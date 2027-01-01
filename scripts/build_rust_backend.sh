@@ -81,7 +81,18 @@ case "$(uname -s)" in
     export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
     ;;
   Linux) HOST_LIBRARY="$CARGO_TARGET_DIR/release/libspotiflac_mobile.so" ;;
-  *) echo "Error: use macOS or Linux for this build script." >&2; exit 1 ;;
+  MINGW*|MSYS*|CYGWIN*)
+    CARGO_TARGET_DIR="$(cygpath -m "$CARGO_TARGET_DIR")"
+    export CARGO_TARGET_DIR
+    HOST_LIBRARY="$CARGO_TARGET_DIR/release/spotiflac_mobile.dll"
+    if [[ -d "$HOME/.cargo/bin" ]]; then
+      export PATH="$HOME/.cargo/bin:$PATH"
+    fi
+    if [[ -z "${LIBCLANG_PATH:-}" && -d "/c/Program Files/LLVM/bin" ]]; then
+      export LIBCLANG_PATH="C:/Program Files/LLVM/bin"
+    fi
+    ;;
+  *) echo "Error: use macOS, Linux, or Windows for this build script." >&2; exit 1 ;;
 esac
 
 # Build separately from bindgen so CLI and cargo-metadata features are not
@@ -101,9 +112,17 @@ if [[ "$PLATFORM" == "android" ]]; then
     echo "Error: set ANDROID_NDK_HOME to Android NDK 30.0.16248370." >&2
     exit 1
   fi
+  CLANG_WRAPPER_SUFFIX=""
+  AR_SUFFIX=""
   case "$(uname -s)" in
     Darwin) NDK_HOST="darwin-x86_64" ;;
     Linux) NDK_HOST="linux-x86_64" ;;
+    MINGW*|MSYS*|CYGWIN*)
+      NDK_HOST="windows-x86_64"
+      ANDROID_NDK_HOME="$(cygpath -m "$ANDROID_NDK_HOME")"
+      CLANG_WRAPPER_SUFFIX=".cmd"
+      AR_SUFFIX=".exe"
+      ;;
   esac
   NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/bin"
   NDK_SYSROOT="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/sysroot"
@@ -114,28 +133,36 @@ if [[ "$PLATFORM" == "android" ]]; then
     case "$ABI" in
       arm64-v8a)
         ANDROID_TARGETS+=(aarch64-linux-android)
-        ANDROID_LINKERS+=("$NDK_BIN/aarch64-linux-android24-clang")
+        ANDROID_LINKERS+=("$NDK_BIN/aarch64-linux-android24-clang${CLANG_WRAPPER_SUFFIX}")
         # QuickJS is compiled C. Configure cc-rs and libclang for the same
         # target/API as Rust; the host SDK cannot supply Android headers or
         # ABI layouts.
-        export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android24-clang"
+        export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android24-clang${CLANG_WRAPPER_SUFFIX}"
         export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
-        export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
-        export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=\"$NDK_SYSROOT\" --target=aarch64-linux-android24"
+        export AR_aarch64_linux_android="$NDK_BIN/llvm-ar${AR_SUFFIX}"
+        if [[ -n "$CLANG_WRAPPER_SUFFIX" ]]; then
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=$NDK_SYSROOT --target=aarch64-linux-android24"
+        else
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=\"$NDK_SYSROOT\" --target=aarch64-linux-android24"
+        fi
         ;;
       armeabi-v7a)
         ANDROID_TARGETS+=(armv7-linux-androideabi)
-        ANDROID_LINKERS+=("$NDK_BIN/armv7a-linux-androideabi24-clang")
-        export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$NDK_BIN/armv7a-linux-androideabi24-clang"
+        ANDROID_LINKERS+=("$NDK_BIN/armv7a-linux-androideabi24-clang${CLANG_WRAPPER_SUFFIX}")
+        export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$NDK_BIN/armv7a-linux-androideabi24-clang${CLANG_WRAPPER_SUFFIX}"
         export CC_armv7_linux_androideabi="$CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"
-        export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
-        export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="--sysroot=\"$NDK_SYSROOT\" --target=armv7a-linux-androideabi24"
+        export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar${AR_SUFFIX}"
+        if [[ -n "$CLANG_WRAPPER_SUFFIX" ]]; then
+          export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="--sysroot=$NDK_SYSROOT --target=armv7a-linux-androideabi24"
+        else
+          export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="--sysroot=\"$NDK_SYSROOT\" --target=armv7a-linux-androideabi24"
+        fi
         ;;
     esac
   done
 
   for linker in "${ANDROID_LINKERS[@]}"; do
-    if [[ ! -x "$linker" ]]; then
+    if [[ ! -f "$linker" ]]; then
       echo "Error: Android API 24 linker was not found: $linker" >&2
       exit 1
     fi

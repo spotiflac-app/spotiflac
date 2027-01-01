@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_action_button.dart';
 import 'package:spotiflac/widgets/app_choice_chip.dart';
@@ -345,7 +346,9 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                               ? CupertinoIcons.checkmark_seal
                               : Icons.verified,
                           size: 18,
-                          color: cs.primary,
+                          color: context.isSpotiFLAC
+                              ? context.appleColors.accentPrimary
+                              : cs.primary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -366,9 +369,12 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                                               labels.originalQuality,
                                         ),
                                       ),
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodySmall?.copyWith(color: cs.primary),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: context.isSpotiFLAC
+                                      ? context.appleColors.accentPrimary
+                                      : cs.primary,
+                                ),
                           ),
                         ),
                       ],
@@ -407,10 +413,22 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                     ),
                     icon: const Icon(Icons.swap_horiz),
                     style: FilledButton.styleFrom(
+                      backgroundColor: context.isSpotiFLAC
+                          ? context.appleColors.accentPrimary
+                          : null,
+                      foregroundColor: context.isSpotiFLAC
+                          ? Colors.white
+                          : null,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: context.isSpotiFLAC
+                          ? RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.tokens.radiusControl,
+                              ),
+                            )
+                          : RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                     ),
                     label: Text(
                       widget.confirmLabelBuilder?.call(
@@ -450,7 +468,11 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
           children: [
             child,
             const SizedBox(height: 20),
-            const Divider(height: 1),
+            Divider(
+              height: context.tokens.hairlineWidth,
+              thickness: context.tokens.hairlineWidth,
+              color: context.appleColors.separator,
+            ),
           ],
         ),
       );

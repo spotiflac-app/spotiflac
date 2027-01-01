@@ -204,6 +204,31 @@ IconData spotiflacIconFor(IconData icon) {
     Icons.computer => CupertinoIcons.desktopcomputer,
     Icons.hub_outlined => CupertinoIcons.link,
     Icons.campaign_outlined => CupertinoIcons.speaker_2,
+    Icons.pause ||
+    Icons.pause_rounded ||
+    Icons.pause_circle_filled_rounded => CupertinoIcons.pause_fill,
+    Icons.pause_circle_outline => CupertinoIcons.pause_circle,
+    Icons.skip_previous ||
+    Icons.skip_previous_rounded => CupertinoIcons.backward_end_fill,
+    Icons.skip_next ||
+    Icons.skip_next_rounded => CupertinoIcons.forward_end_fill,
+    Icons.repeat || Icons.repeat_rounded => CupertinoIcons.repeat,
+    Icons.repeat_one || Icons.repeat_one_rounded => CupertinoIcons.repeat_1,
+    Icons.star || Icons.star_rounded => CupertinoIcons.star_fill,
+    Icons.star_border || Icons.star_outline_rounded => CupertinoIcons.star,
+    Icons.more_horiz => CupertinoIcons.ellipsis,
+    Icons.push_pin => CupertinoIcons.pin_fill,
+    Icons.push_pin_outlined => CupertinoIcons.pin,
+    Icons.chevron_right => CupertinoIcons.forward,
+    Icons.volume_down ||
+    Icons.volume_down_outlined => CupertinoIcons.volume_down,
+    Icons.volume_up || Icons.volume_up_outlined => CupertinoIcons.volume_up,
+    Icons.cast => CupertinoIcons.antenna_radiowaves_left_right,
+    Icons.mic => CupertinoIcons.mic_fill,
+    Icons.mic_none => CupertinoIcons.mic,
+    Icons.headphones || Icons.headphones_outlined => CupertinoIcons.headphones,
+    Icons.all_inclusive => CupertinoIcons.infinite,
+    Icons.waves => CupertinoIcons.waveform,
     // Preserve meaning for symbols without a Cupertino counterpart, such as
     // numbered download limits. An unrelated gear hides the action's purpose.
     _ => icon,

@@ -110,6 +110,29 @@ class CoverPalette {
   static Color? sourceColor(String source, Brightness brightness) =>
       _sourceColors[_sourceKeys['$source|${brightness.name}']];
 
+  /// [ESTIMATE] Relative luminance threshold above which a cover counts as
+  /// bright enough to keep dark scrims or switch overlays to dark ink.
+  static const double brightCoverLuminanceThreshold = 0.68;
+
+  static bool isBrightCover(Color source) =>
+      source.computeLuminance() >= brightCoverLuminanceThreshold;
+
+  static bool isBrightSource(String source, Brightness brightness) {
+    final color = sourceColor(source, brightness);
+    return color != null && isBrightCover(color);
+  }
+
+  /// Foreground ink polarity over artwork: flips white to near-black when the
+  /// underlying cover luminance exceeds [brightCoverLuminanceThreshold].
+  static Color foregroundOnArtwork(
+    Color? source, {
+    Color onBright = const Color(0xE6000000),
+    Color onDark = const Color(0xFFFFFFFF),
+  }) {
+    if (source == null) return onDark;
+    return isBrightCover(source) ? onBright : onDark;
+  }
+
   /// Resolves the scheme for [source] (a network URL or a local file path).
   /// Returns null when the image cannot be decoded. [neutralGrayscale] works
   /// as in [peek] and shares the same palette job.

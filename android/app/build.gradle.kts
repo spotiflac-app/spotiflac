@@ -91,6 +91,7 @@ android {
 
     defaultConfig {
         applicationId = "com.spotiflac.app"
+        applicationIdSuffix = ".redesign"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = 37

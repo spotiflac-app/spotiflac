@@ -5,18 +5,20 @@ import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/widgets/view_queue_snackbar_action.dart';
 
 void main() {
-  for (final (separateSearch, showRepo) in [
-    (false, false),
-    (true, false),
-    (true, true),
+  for (final (separateSearch, showDownloads, showRepo) in [
+    (false, true, false),
+    (true, true, false),
+    (true, false, false),
+    (true, false, true),
   ]) {
     testWidgets(
-      'first search request reaches the lazy page (separate=$separateSearch, repo=$showRepo)',
+      'first search request reaches the lazy page (separate=$separateSearch, downloads=$showDownloads, repo=$showRepo)',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
             home: _SearchShell(
               separateSearch: separateSearch,
+              showDownloads: showDownloads,
               showRepo: showRepo,
             ),
           ),
@@ -33,12 +35,13 @@ void main() {
     );
 
     testWidgets(
-      'search returns from an album to its own tab (separate=$separateSearch, repo=$showRepo)',
+      'search returns from an album to its own tab (separate=$separateSearch, downloads=$showDownloads, repo=$showRepo)',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
             home: _SearchShell(
               separateSearch: separateSearch,
+              showDownloads: showDownloads,
               showRepo: showRepo,
             ),
           ),
@@ -150,14 +153,15 @@ void main() {
       expect(ShellNavigationService.requestTab(ShellTab.library), isFalse);
     });
 
-    testWidgets('View Queue snackbar action requests the Library tab', (
+    testWidgets('View Queue snackbar action requests the Downloads tab', (
       tester,
     ) async {
       final owner = Object();
       ShellTab? requestedTab;
-      addTearDown(
-        () => ShellNavigationService.unregisterTabSelectionHandler(owner),
-      );
+      addTearDown(() {
+        ShellNavigationService.unregisterTabSelectionHandler(owner);
+        ShellNavigationService.consumeRequestedDownloadsSegment();
+      });
       ShellNavigationService.registerTabSelectionHandler(
         owner: owner,
         handler: (tab) => requestedTab = tab,
@@ -177,15 +181,21 @@ void main() {
 
       await tester.tap(find.text('View Queue'));
 
-      expect(requestedTab, ShellTab.library);
+      expect(requestedTab, ShellTab.downloads);
+      expect(ShellNavigationService.consumeRequestedDownloadsSegment(), 1);
     });
   });
 }
 
 class _SearchShell extends StatefulWidget {
-  const _SearchShell({required this.separateSearch, required this.showRepo});
+  const _SearchShell({
+    required this.separateSearch,
+    required this.showDownloads,
+    required this.showRepo,
+  });
 
   final bool separateSearch;
+  final bool showDownloads;
   final bool showRepo;
 
   @override
@@ -197,7 +207,9 @@ class _SearchShellState extends State<_SearchShell> {
   GlobalKey<NavigatorState> get _navigatorKey => widget.separateSearch
       ? ShellNavigationService.searchTabNavigatorKey
       : ShellNavigationService.homeTabNavigatorKey;
-  int get _searchIndex => widget.separateSearch ? (widget.showRepo ? 3 : 2) : 0;
+  int get _searchIndex => widget.separateSearch
+      ? 2 + (widget.showDownloads ? 1 : 0) + (widget.showRepo ? 1 : 0)
+      : 0;
   late final _observer = ShellChromeObserver(_navigatorKey);
 
   @override
@@ -205,6 +217,7 @@ class _SearchShellState extends State<_SearchShell> {
     super.initState();
     ShellNavigationService.syncState(
       currentTabIndex: 1,
+      showDownloadsTab: widget.showDownloads,
       showRepoTab: widget.showRepo,
       showSearchTab: widget.separateSearch,
     );
@@ -213,6 +226,7 @@ class _SearchShellState extends State<_SearchShell> {
       handler: (_) {
         ShellNavigationService.syncState(
           currentTabIndex: _searchIndex,
+          showDownloadsTab: widget.showDownloads,
           showRepoTab: widget.showRepo,
           showSearchTab: widget.separateSearch,
         );

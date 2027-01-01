@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-enum ShellTab { home, library, repository, settings, search }
+enum ShellTab { home, library, downloads, repository, settings, search }
 
 class ShellNavigationService {
   static final searchRequests = ValueNotifier<int>(0);
+  static final downloadsSegmentRequests = ValueNotifier<int>(0);
+  static int? _requestedDownloadsSegment;
   static final chromeBrightness = ValueNotifier<Brightness?>(null);
   static final chromeSurface = ValueNotifier<Color?>(null);
   static final _visiblePages = <GlobalKey<NavigatorState>, Route<dynamic>?>{};
@@ -52,6 +54,11 @@ class ShellNavigationService {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  static int get _searchTabIndex =>
+      _showSearchTab
+          ? 2 + (_showDownloadsTab ? 1 : 0) + (_showRepoTab ? 1 : 0)
+          : 0;
+
   static void requestSearch() {
     if (!requestTab(ShellTab.search)) return;
     final generation = ++_searchGeneration;
@@ -61,7 +68,7 @@ class ShellNavigationService {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (generation != _searchGeneration ||
           !identical(owner, _tabSelectionOwner) ||
-          _currentTabIndex != (_showSearchTab ? (_showRepoTab ? 3 : 2) : 0)) {
+          _currentTabIndex != _searchTabIndex) {
         return;
       }
       final navigatorKey = _showSearchTab
@@ -80,12 +87,15 @@ class ShellNavigationService {
       GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> libraryTabNavigatorKey =
       GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> downloadsTabNavigatorKey =
+      GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> repoTabNavigatorKey =
       GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> searchTabNavigatorKey =
       GlobalKey<NavigatorState>();
 
   static int _currentTabIndex = 0;
+  static bool _showDownloadsTab = false;
   static bool _showRepoTab = false;
   static bool _showSearchTab = false;
   static Object? _tabSelectionOwner;
@@ -116,6 +126,21 @@ class ShellNavigationService {
     return true;
   }
 
+  /// Switches to the Downloads tab and requests the [segment] (`0` Downloaded,
+  /// `1` Downloading).
+  static bool requestDownloads({int segment = 0}) {
+    _requestedDownloadsSegment = segment;
+    downloadsSegmentRequests.value++;
+    return requestTab(ShellTab.downloads);
+  }
+
+  /// Returns and clears the latest requested Downloads segment, if any.
+  static int? consumeRequestedDownloadsSegment() {
+    final segment = _requestedDownloadsSegment;
+    _requestedDownloadsSegment = null;
+    return segment;
+  }
+
   /// Opens a Library sidebar link (`downloads`, `songs`, ...) where the
   /// shell has them, the SpotiFLAC desktop sidebar. Returns false elsewhere, so
   /// callers fall back to [requestTab].
@@ -124,15 +149,18 @@ class ShellNavigationService {
 
   static void syncState({
     required int currentTabIndex,
+    bool showDownloadsTab = false,
     required bool showRepoTab,
     bool showSearchTab = false,
   }) {
     if (_currentTabIndex == currentTabIndex &&
+        _showDownloadsTab == showDownloadsTab &&
         _showRepoTab == showRepoTab &&
         _showSearchTab == showSearchTab) {
       return;
     }
     _currentTabIndex = currentTabIndex;
+    _showDownloadsTab = showDownloadsTab;
     _showRepoTab = showRepoTab;
     _showSearchTab = showSearchTab;
     _scheduleChromeUpdate();
@@ -141,10 +169,14 @@ class ShellNavigationService {
   static GlobalKey<NavigatorState>? _activeTabNavigatorKey() {
     if (_currentTabIndex == 0) return homeTabNavigatorKey;
     if (_currentTabIndex == 1) return libraryTabNavigatorKey;
-    if (_showRepoTab && _currentTabIndex == 2) {
+    if (_showDownloadsTab && _currentTabIndex == 2) {
+      return downloadsTabNavigatorKey;
+    }
+    final repoIndex = _showDownloadsTab ? 3 : 2;
+    if (_showRepoTab && _currentTabIndex == repoIndex) {
       return repoTabNavigatorKey;
     }
-    if (_showSearchTab && _currentTabIndex == (_showRepoTab ? 3 : 2)) {
+    if (_showSearchTab && _currentTabIndex == _searchTabIndex) {
       return searchTabNavigatorKey;
     }
     return null;

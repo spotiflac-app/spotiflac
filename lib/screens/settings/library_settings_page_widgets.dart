@@ -336,24 +336,33 @@ class _LibraryHeroCard extends StatelessWidget {
         ? scannedFiles
         : itemCount + excludedDownloadedCount;
 
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Container(
       margin: EdgeInsets.symmetric(
         horizontal: 16 + wideListInset(context),
         vertical: 8,
       ),
       constraints: const BoxConstraints(minHeight: 220),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          if (!isDark)
-            BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: 0.05),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
+      decoration: isApple
+          ? ShapeDecoration(
+              color: apple.secondarySystemGroupedBackground,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            )
+          : BoxDecoration(
+              color: colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                if (!isDark)
+                  BoxShadow(
+                    color: colorScheme.shadow.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4),
+                  ),
+              ],
             ),
-        ],
-      ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
@@ -389,17 +398,28 @@ class _LibraryHeroCard extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      decoration: isApple
+                          ? ShapeDecoration(
+                              color: apple.tertiarySystemFill,
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusCard,
+                                ),
+                              ),
+                            )
+                          : BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                       child: AppIcon(
                         isScanning
                             ? scanIsPaused
                                   ? Icons.pause_rounded
                                   : Icons.sync
                             : Icons.music_note,
-                        color: colorScheme.onPrimaryContainer,
+                        color: isApple
+                            ? apple.label
+                            : colorScheme.onPrimaryContainer,
                         size: 32,
                       ),
                     ),
@@ -410,10 +430,15 @@ class _LibraryHeroCard extends StatelessWidget {
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+                        decoration: isApple
+                            ? ShapeDecoration(
+                                color: apple.accentPrimary,
+                                shape: const StadiumBorder(),
+                              )
+                            : BoxDecoration(
+                                color: colorScheme.primary,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -424,12 +449,16 @@ class _LibraryHeroCard extends StatelessWidget {
                                   ? AppIcon(
                                       Icons.pause_rounded,
                                       size: 12,
-                                      color: colorScheme.onPrimary,
+                                      color: isApple
+                                          ? Colors.white
+                                          : colorScheme.onPrimary,
                                     )
                                   : AppLoadingIndicator(
                                       size: 12,
                                       strokeWidth: 2,
-                                      color: colorScheme.onPrimary,
+                                      color: isApple
+                                          ? Colors.white
+                                          : colorScheme.onPrimary,
                                     ),
                             ),
                             const SizedBox(width: 8),
@@ -437,11 +466,20 @@ class _LibraryHeroCard extends StatelessWidget {
                               scanIsPaused
                                   ? context.l10n.libraryScanPaused
                                   : context.l10n.libraryScanning,
-                              style: TextStyle(
-                                color: colorScheme.onPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style:
+                                  (isApple
+                                          ? AppleMusicTypography.caption1(
+                                              context,
+                                            )
+                                          : Theme.of(
+                                              context,
+                                            ).textTheme.labelMedium)
+                                      ?.copyWith(
+                                        color: isApple
+                                            ? Colors.white
+                                            : colorScheme.onPrimary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                             ),
                           ],
                         ),
@@ -454,12 +492,12 @@ class _LibraryHeroCard extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     displayCount.toString(),
-                    style: TextStyle(
-                      fontSize: 48,
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
+                      color: isApple ? apple.label : colorScheme.onSurface,
                       height: 1.0,
                       letterSpacing: -2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -468,11 +506,17 @@ class _LibraryHeroCard extends StatelessWidget {
                   isScanning
                       ? context.l10n.libraryFilesUnit(scannedFiles)
                       : context.l10n.libraryTracksUnit(displayCount),
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style:
+                      (isApple
+                              ? AppleMusicTypography.callout(context)
+                              : Theme.of(context).textTheme.titleMedium)
+                          ?.copyWith(
+                            color: isApple
+                                ? apple.secondaryLabel
+                                : colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                 ),
                 if (!isScanning && excludedDownloadedCount > 0) ...[
                   const SizedBox(height: 4),
@@ -482,12 +526,20 @@ class _LibraryHeroCard extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.8,
-                      ),
-                    ),
+                    style:
+                        (isApple
+                                ? AppleMusicTypography.caption1(context)
+                                : Theme.of(context).textTheme.bodySmall)
+                            ?.copyWith(
+                              color: isApple
+                                  ? apple.secondaryLabel
+                                  : colorScheme.onSurfaceVariant.withValues(
+                                      alpha: 0.8,
+                                    ),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                   ),
                 ],
                 if (isScanning) ...[
@@ -498,9 +550,13 @@ class _LibraryHeroCard extends StatelessWidget {
                         : scanTotalFiles > 0
                         ? scanProgress / 100
                         : 0,
-                    trackColor: colorScheme.surfaceContainerHighest,
-                    color: colorScheme.primary,
-                    borderRadius: BorderRadius.circular(4),
+                    trackColor: isApple
+                        ? apple.quaternarySystemFill
+                        : colorScheme.surfaceContainerHighest,
+                    color: isApple ? apple.accentPrimary : colorScheme.primary,
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusBadge,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -514,12 +570,20 @@ class _LibraryHeroCard extends StatelessWidget {
                         : scanIsPaused
                         ? context.l10n.libraryScanPaused
                         : context.l10n.libraryScanning,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.8,
-                      ),
-                    ),
+                    style:
+                        (isApple
+                                ? AppleMusicTypography.caption1(context)
+                                : Theme.of(context).textTheme.bodySmall)
+                            ?.copyWith(
+                              color: isApple
+                                  ? apple.secondaryLabel
+                                  : colorScheme.onSurfaceVariant.withValues(
+                                      alpha: 0.8,
+                                    ),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                   ),
                   if (!scanIsFinalizing &&
                       scanCurrentFile != null &&
@@ -529,12 +593,17 @@ class _LibraryHeroCard extends StatelessWidget {
                       scanCurrentFile!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
+                      style:
+                          (isApple
+                                  ? AppleMusicTypography.caption1(context)
+                                  : Theme.of(context).textTheme.bodySmall)
+                              ?.copyWith(
+                                color: isApple
+                                    ? apple.tertiaryLabel
+                                    : colorScheme.onSurfaceVariant.withValues(
+                                        alpha: 0.7,
+                                      ),
+                              ),
                     ),
                   ],
                 ] else ...[
@@ -544,21 +613,31 @@ class _LibraryHeroCard extends StatelessWidget {
                       AppIcon(
                         Icons.history,
                         size: 14,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.7,
-                        ),
+                        color: isApple
+                            ? apple.tertiaryLabel
+                            : colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.7,
+                              ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         context.l10n.libraryLastScanned(
                           _formatLastScanned(context),
                         ),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
+                        style:
+                            (isApple
+                                    ? AppleMusicTypography.caption1(context)
+                                    : Theme.of(context).textTheme.bodySmall)
+                                ?.copyWith(
+                                  color: isApple
+                                      ? apple.tertiaryLabel
+                                      : colorScheme.onSurfaceVariant.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                       ),
                     ],
                   ),

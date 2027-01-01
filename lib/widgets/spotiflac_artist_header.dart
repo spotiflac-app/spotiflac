@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/cover_palette.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
@@ -209,7 +210,7 @@ class SpotiFLACArtistHeader extends StatelessWidget {
           final listenersHeight = listeners == null
               ? 0.0
               : 7 + textHeight(listeners!, const TextStyle(fontSize: 13));
-          final photoHeight = (width * 0.76).clamp(240.0, 340.0);
+          final photoHeight = (width * 0.78).clamp(280.0, 360.0);
           final contentHeight =
               identityHeight +
               listenersHeight +
@@ -226,6 +227,7 @@ class SpotiFLACArtistHeader extends StatelessWidget {
                   ),
                 )
               : photoHeight + contentHeight;
+          final tokens = context.tokens;
           return SliverAppBar(
             pinned: true,
             stretch: !MediaQuery.disableAnimationsOf(context),
@@ -241,7 +243,7 @@ class SpotiFLACArtistHeader extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 widthFactor: 1,
                 child: HeaderCircleButton(
-                  icon: Icons.arrow_back,
+                  icon: Icons.chevron_left,
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -249,14 +251,14 @@ class SpotiFLACArtistHeader extends StatelessWidget {
             ),
             title: AnimatedOpacity(
               opacity: showTitle ? 1 : 0,
-              duration: const Duration(milliseconds: 180),
+              duration: tokens.motionFast,
               child: Text(
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                style: AppleMusicTypography.headline(
+                  context,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -290,9 +292,9 @@ class SpotiFLACArtistHeader extends StatelessWidget {
                             Text(
                               listeners!,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.white.withValues(alpha: 0.7),
+                              style: AppleMusicTypography.footnote(
+                                context,
+                                color: context.appleColors.secondaryLabel,
                               ),
                             ),
                           ],
@@ -321,7 +323,7 @@ class SpotiFLACArtistHeader extends StatelessWidget {
   }
 
   /// The name and logo are larger over the wide desktop portrait.
-  static double get _nameSize => isDesktopPlatform ? 44 : 30;
+  static double get _nameSize => isDesktopPlatform ? 44 : 34;
   static Size get _logoSize =>
       isDesktopPlatform ? const Size(440, 128) : const Size(320, 96);
 
@@ -331,8 +333,9 @@ class SpotiFLACArtistHeader extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: _nameSize,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
+        height: 41 / 34,
+        fontWeight: FontWeight.w700,
+        color: context.appleColors.label,
       ),
     );
     final logoSize = _logoSize;

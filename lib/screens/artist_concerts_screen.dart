@@ -4,6 +4,7 @@ import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/models/artist_concert.dart';
 import 'package:spotiflac/screens/concert_detail_screen.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
@@ -101,19 +102,28 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                       children: [
                         Text(
                           context.l10n.artistUpcomingConcerts,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: context.isSpotiFLAC
+                              ? AppleMusicTypography.footnote(context).copyWith(
+                                  color: context.appleColors.secondaryLabel,
+                                  fontWeight: FontWeight.w600,
+                                )
+                              : TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           widget.artistName,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: context.isSpotiFLAC
+                              ? AppleMusicTypography.title1(
+                                  context,
+                                ).copyWith(color: context.appleColors.label)
+                              : const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                ),
                         ),
                       ],
                     ),
@@ -127,10 +137,14 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
             sliver: SliverToBoxAdapter(
               child: Text(
                 context.l10n.artistAllUpcomingConcerts,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: context.isSpotiFLAC
+                    ? AppleMusicTypography.title2(
+                        context,
+                      ).copyWith(color: context.appleColors.label)
+                    : const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
               ),
             ),
           ),
@@ -146,8 +160,14 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
               padding: EdgeInsets.symmetric(horizontal: inset),
               sliver: SliverList.separated(
                 itemCount: widget.concerts.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, indent: 60),
+                separatorBuilder: (_, _) => context.isSpotiFLAC
+                    ? Divider(
+                        height: context.tokens.hairlineWidth,
+                        thickness: context.tokens.hairlineWidth,
+                        indent: 60,
+                        color: context.appleColors.separator,
+                      )
+                    : const Divider(height: 1, indent: 60),
                 itemBuilder: (context, index) {
                   final concert = widget.concerts[index];
                   final date = DateFormat.MMMEd(locale).format(concert.date);
@@ -158,9 +178,17 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                     if (concert.hasTime)
                       DateFormat.Hm(locale).format(concert.date),
                   ].join(' · ');
+                  final isApple = context.isSpotiFLAC;
+                  final apple = context.appleColors;
+                  final cardShape = RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.radiusCard,
+                    ),
+                  );
                   return InkWell(
                     onTap: () => _openConcert(context, concert),
-                    borderRadius: BorderRadius.circular(12),
+                    customBorder: isApple ? cardShape : null,
+                    borderRadius: isApple ? null : BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
@@ -171,13 +199,22 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                             child: Container(
                               width: 48,
                               padding: const EdgeInsets.symmetric(vertical: 3),
-                              decoration: BoxDecoration(
-                                color: scheme.surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(9),
-                                border: Border.all(
-                                  color: scheme.outlineVariant,
-                                ),
-                              ),
+                              decoration: isApple
+                                  ? ShapeDecoration(
+                                      color: apple.secondarySystemBackground,
+                                      shape: RoundedSuperellipseBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          context.tokens.radiusCover,
+                                        ),
+                                      ),
+                                    )
+                                  : BoxDecoration(
+                                      color: scheme.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(9),
+                                      border: Border.all(
+                                        color: scheme.outlineVariant,
+                                      ),
+                                    ),
                               child: Column(
                                 children: [
                                   FittedBox(
@@ -187,21 +224,38 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                                         locale,
                                       ).format(concert.date),
                                       maxLines: 1,
-                                      style: TextStyle(
-                                        color: scheme.primary,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: isApple
+                                          ? AppleMusicTypography.caption2(
+                                              context,
+                                            ).copyWith(
+                                              color: apple.accentPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            )
+                                          : TextStyle(
+                                              color: scheme.primary,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                     ),
                                   ),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       DateFormat.d(locale).format(concert.date),
-                                      style: const TextStyle(
-                                        fontSize: 28,
-                                        height: 1.05,
-                                      ),
+                                      style: isApple
+                                          ? AppleMusicTypography.title1(
+                                              context,
+                                            ).copyWith(
+                                              height: 1.05,
+                                              color: apple.label,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            )
+                                          : const TextStyle(
+                                              fontSize: 28,
+                                              height: 1.05,
+                                            ),
                                     ),
                                   ),
                                 ],
@@ -215,7 +269,14 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                               children: [
                                 Text(
                                   concert.location,
-                                  style: const TextStyle(fontSize: 16),
+                                  style: isApple
+                                      ? AppleMusicTypography.callout(
+                                          context,
+                                        ).copyWith(
+                                          fontWeight: FontWeight.w500,
+                                          color: apple.label,
+                                        )
+                                      : const TextStyle(fontSize: 16),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -234,10 +295,19 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                                           1.3
                                       ? null
                                       : TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                                  style: isApple
+                                      ? AppleMusicTypography.footnote(
+                                          context,
+                                        ).copyWith(
+                                          color: apple.secondaryLabel,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        )
+                                      : TextStyle(
+                                          fontSize: 13,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
                                 ),
                               ],
                             ),

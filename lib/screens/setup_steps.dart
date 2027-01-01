@@ -202,16 +202,33 @@ extension _SetupScreenSteps on _SetupScreenState {
               ),
               duration: shapeMotion.duration,
               curve: shapeMotion.curve,
-              builder: (context, radius, child) => Material(
-                color: Color.lerp(
-                  colorScheme.primaryContainer.withValues(alpha: 0),
-                  colorScheme.primaryContainer,
-                  fill.clamp(0.0, 1.0),
-                ),
-                borderRadius: BorderRadius.circular(radius.clamp(0.0, 32.0)),
-                clipBehavior: Clip.antiAlias,
-                child: child,
-              ),
+              builder: (context, radius, child) {
+                final isApple = context.isSpotiFLAC;
+                final apple = context.appleColors;
+                final clampedRadius = radius.clamp(0.0, 32.0);
+                final selectedFill = isApple
+                    ? apple.accentPrimary.withValues(alpha: 0.14)
+                    : colorScheme.primaryContainer;
+                final baseFill = isApple
+                    ? apple.secondarySystemBackground
+                    : colorScheme.primaryContainer.withValues(alpha: 0);
+                return Material(
+                  color: Color.lerp(
+                    baseFill,
+                    selectedFill,
+                    fill.clamp(0.0, 1.0),
+                  ),
+                  shape: isApple
+                      ? RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(clampedRadius),
+                        )
+                      : RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(clampedRadius),
+                        ),
+                  clipBehavior: Clip.antiAlias,
+                  child: child,
+                );
+              },
               child: child,
             ),
             child: InkWell(
@@ -221,39 +238,57 @@ extension _SetupScreenSteps on _SetupScreenState {
                   horizontal: 16,
                   vertical: 14,
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      lang.$3,
-                      color: isSelected
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        code == 'system'
-                            ? context.l10n.setupLanguageSystemDefault
-                            : name,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.normal,
+                child: Builder(
+                  builder: (context) {
+                    final isApple = context.isSpotiFLAC;
+                    final apple = context.appleColors;
+                    final selectedFg = isApple
+                        ? apple.accentPrimary
+                        : colorScheme.onPrimaryContainer;
+                    return Row(
+                      children: [
+                        Icon(
+                          lang.$3,
                           color: isSelected
-                              ? colorScheme.onPrimaryContainer
-                              : colorScheme.onSurface,
+                              ? selectedFg
+                              : (isApple
+                                    ? apple.secondaryLabel
+                                    : colorScheme.onSurfaceVariant),
+                          size: 22,
                         ),
-                      ),
-                    ),
-                    if (isSelected)
-                      Icon(
-                        Icons.check_circle,
-                        color: colorScheme.onPrimaryContainer,
-                        size: 22,
-                      ),
-                  ],
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            code == 'system'
+                                ? context.l10n.setupLanguageSystemDefault
+                                : name,
+                            style: isApple
+                                ? AppleMusicTypography.subhead(
+                                    context,
+                                  ).copyWith(
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: isSelected
+                                        ? selectedFg
+                                        : apple.label,
+                                  )
+                                : TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurface,
+                                  ),
+                          ),
+                        ),
+                        if (isSelected)
+                          Icon(Icons.check_circle, color: selectedFg, size: 22),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -466,24 +501,40 @@ class _SuccessCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: isApple
+          ? ShapeDecoration(
+              color: apple.secondarySystemBackground,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+              ),
+            )
+          : BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
       child: Row(
         children: [
-          Icon(Icons.check_circle, color: colorScheme.onPrimaryContainer),
+          Icon(
+            Icons.check_circle,
+            color: isApple ? apple.success : colorScheme.onPrimaryContainer,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onPrimaryContainer,
-              ),
+              style: isApple
+                  ? AppleMusicTypography.subhead(
+                      context,
+                    ).copyWith(fontWeight: FontWeight.w600, color: apple.label)
+                  : TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onPrimaryContainer,
+                    ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),

@@ -200,7 +200,7 @@ class AppAlertDialog extends StatelessWidget {
         actions: actions,
       );
     }
-    final theme = Theme.of(context);
+    final apple = context.appleColors;
     final primaryActions = actions.where(
       (action) =>
           action is AppDialogAction && (action.isDestructive || action.filled),
@@ -219,6 +219,7 @@ class AppAlertDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
         child: SpotiFLACGlassPanel.overlay(
+          radius: 24,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -241,22 +242,21 @@ class AppAlertDialog extends StatelessWidget {
                           ],
                           if (title != null)
                             DefaultTextStyle(
-                              style: theme.textTheme.titleLarge!.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurface,
-                              ),
+                              style: AppleMusicTypography.title3(
+                                context,
+                              ).copyWith(color: apple.label),
                               child: title!,
                             ),
                           if (title != null && content != null)
                             const SizedBox(height: 10),
                           if (content != null)
                             DefaultTextStyle(
-                              style: theme.textTheme.bodyLarge!.copyWith(
-                                fontSize: 17,
-                                height: 1.35,
-                                color: theme.colorScheme.onSurface,
-                              ),
+                              style: AppleMusicTypography.body(context)
+                                  .copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                  ),
                               child: content!,
                             ),
                         ],
@@ -299,31 +299,34 @@ class AppDialogAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.isSpotiFLAC) {
-      final theme = Theme.of(context);
-      final scheme = theme.colorScheme;
+      final apple = context.appleColors;
+      final scheme = Theme.of(context).colorScheme;
       final color = onPressed == null
-          ? scheme.onSurfaceVariant
+          ? apple.tertiaryLabel
           : isDestructive
           ? scheme.primary
-          : scheme.onSurface;
-      return CupertinoButton(
-        onPressed: onPressed,
-        color: SpotiFLACTheme.controlFill(context),
-        disabledColor: SpotiFLACTheme.controlFill(context, enabled: false),
-        borderRadius: BorderRadius.circular(28),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: DefaultTextStyle(
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge!.copyWith(
-            color: color,
-            fontSize: 17,
-            fontWeight: isDestructive || isDefault || filled
-                ? FontWeight.w600
-                : FontWeight.w500,
-          ),
-          child: IconTheme(
-            data: IconThemeData(color: color, size: 20),
-            child: child,
+          : (isDefault || filled)
+          ? apple.accentPrimary
+          : apple.label;
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: CupertinoButton(
+          onPressed: onPressed,
+          color: apple.tertiarySystemFill,
+          disabledColor: apple.quaternarySystemFill,
+          borderRadius: BorderRadius.circular(22),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: DefaultTextStyle(
+            textAlign: TextAlign.center,
+            style:
+                (isDestructive || isDefault || filled
+                        ? AppleMusicTypography.headline(context)
+                        : AppleMusicTypography.body(context))
+                    .copyWith(color: color),
+            child: IconTheme(
+              data: IconThemeData(color: color, size: 20),
+              child: child,
+            ),
           ),
         ),
       );

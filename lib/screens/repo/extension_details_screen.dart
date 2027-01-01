@@ -7,6 +7,7 @@ import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/utils/adaptive_layout.dart';
 import 'package:spotiflac/utils/nav_bar_inset.dart';
+import 'package:spotiflac/theme/app_tokens.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/theme/spotiflac_icons.dart';
 import 'package:spotiflac/widgets/extension_repo_card.dart';
@@ -117,17 +118,29 @@ class _ExtensionDetailsScreenState
                   ),
                 ],
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: ext.iconUrl != null && ext.iconUrl!.isNotEmpty
-                    ? Image.network(
-                        ext.iconUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            _buildFallbackIcon(ext, colorScheme, 50),
-                      )
-                    : _buildFallbackIcon(ext, colorScheme, 50),
-              ),
+              child: context.isSpotiFLAC
+                  ? ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(24),
+                      child: ext.iconUrl != null && ext.iconUrl!.isNotEmpty
+                          ? Image.network(
+                              ext.iconUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildFallbackIcon(ext, colorScheme, 50),
+                            )
+                          : _buildFallbackIcon(ext, colorScheme, 50),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: ext.iconUrl != null && ext.iconUrl!.isNotEmpty
+                          ? Image.network(
+                              ext.iconUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildFallbackIcon(ext, colorScheme, 50),
+                            )
+                          : _buildFallbackIcon(ext, colorScheme, 50),
+                    ),
             ),
           ),
         ),
@@ -242,10 +255,22 @@ class _ExtensionDetailsScreenState
                             : Icons.update,
                       ),
                       style: FilledButton.styleFrom(
+                        backgroundColor: context.isSpotiFLAC
+                            ? context.appleColors.accentPrimary
+                            : null,
+                        foregroundColor: context.isSpotiFLAC
+                            ? Colors.white
+                            : null,
                         minimumSize: const Size.fromHeight(52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: context.isSpotiFLAC
+                            ? RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusControl,
+                                ),
+                              )
+                            : RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                       ),
                       child: Text(
                         '${context.l10n.storeUpdate} v${ext.version}',
@@ -265,9 +290,15 @@ class _ExtensionDetailsScreenState
                             ),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
+                              shape: context.isSpotiFLAC
+                                  ? RoundedSuperellipseBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        context.tokens.radiusControl,
+                                      ),
+                                    )
+                                  : RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                             ),
                             child: Text(context.l10n.storeInstalled),
                           ),
@@ -281,12 +312,24 @@ class _ExtensionDetailsScreenState
                                 : Icons.delete_outline,
                           ),
                           style: IconButton.styleFrom(
-                            backgroundColor: colorScheme.errorContainer,
-                            foregroundColor: colorScheme.onErrorContainer,
+                            backgroundColor: context.isSpotiFLAC
+                                ? context.appleColors.destructive.withValues(
+                                    alpha: 0.14,
+                                  )
+                                : colorScheme.errorContainer,
+                            foregroundColor: context.isSpotiFLAC
+                                ? context.appleColors.destructive
+                                : colorScheme.onErrorContainer,
                             minimumSize: const Size(52, 52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                            shape: context.isSpotiFLAC
+                                ? RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      context.tokens.radiusControl,
+                                    ),
+                                  )
+                                : RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
                           ),
                           tooltip: context.l10n.extensionsUninstall,
                         ),
@@ -301,10 +344,22 @@ class _ExtensionDetailsScreenState
                             : Icons.download,
                       ),
                       style: FilledButton.styleFrom(
+                        backgroundColor: context.isSpotiFLAC
+                            ? context.appleColors.accentPrimary
+                            : null,
+                        foregroundColor: context.isSpotiFLAC
+                            ? Colors.white
+                            : null,
                         minimumSize: const Size.fromHeight(52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: context.isSpotiFLAC
+                            ? RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(
+                                  context.tokens.radiusControl,
+                                ),
+                              )
+                            : RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                       ),
                       child: Text(context.l10n.storeInstall),
                     ),
@@ -654,12 +709,17 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: isApple
+          ? ShapeDecoration(
+              color: color,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(context.tokens.radiusThumb),
+              ),
+            )
+          : BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -669,11 +729,17 @@ class _Badge extends StatelessWidget {
           ],
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: textColor,
-            ),
+            style: isApple
+                ? AppleMusicTypography.caption1(context).copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  )
+                : TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
           ),
         ],
       ),
@@ -696,6 +762,8 @@ class _MetadataRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
     return Column(
       children: [
         Padding(
@@ -705,20 +773,30 @@ class _MetadataRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                ),
+                style: isApple
+                    ? AppleMusicTypography.subhead(
+                        context,
+                      ).copyWith(color: apple.secondaryLabel)
+                    : TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
               ),
               Expanded(
                 child: Text(
                   value,
                   textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
+                  style: isApple
+                      ? AppleMusicTypography.subhead(context).copyWith(
+                          color: apple.label,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        )
+                      : TextStyle(
+                          color: colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                        ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -726,11 +804,11 @@ class _MetadataRow extends StatelessWidget {
           ),
         ),
         // Material groups rows by the card alone; dividers are SpotiFLAC's.
-        if (!isLast && context.isSpotiFLAC)
+        if (!isLast && isApple)
           Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            height: context.tokens.hairlineWidth,
+            thickness: context.tokens.hairlineWidth,
+            color: apple.separator,
             indent: 16,
             endIndent: 16,
           ),
@@ -756,6 +834,10 @@ class _CapabilityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isApple = context.isSpotiFLAC;
+    final apple = context.appleColors;
+    final activeColor = isApple ? apple.accentPrimary : colorScheme.primary;
+    final inactiveColor = isApple ? apple.tertiaryLabel : colorScheme.outline;
     return Column(
       children: [
         Padding(
@@ -765,32 +847,36 @@ class _CapabilityRow extends StatelessWidget {
               Icon(
                 context.adaptiveIcon(icon),
                 size: 20,
-                color: enabled ? colorScheme.primary : colorScheme.outline,
+                color: enabled ? activeColor : inactiveColor,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
+                  style: isApple
+                      ? AppleMusicTypography.subhead(
+                          context,
+                        ).copyWith(color: apple.label)
+                      : TextStyle(color: colorScheme.onSurface, fontSize: 14),
                 ),
               ),
               Icon(
-                context.isSpotiFLAC
+                isApple
                     ? (enabled
                           ? CupertinoIcons.check_mark_circled
                           : CupertinoIcons.clear_circled)
                     : (enabled ? Icons.check_circle : Icons.cancel_outlined),
                 size: 20,
-                color: enabled ? colorScheme.primary : colorScheme.outline,
+                color: enabled ? activeColor : inactiveColor,
               ),
             ],
           ),
         ),
-        if (!isLast && context.isSpotiFLAC)
+        if (!isLast && isApple)
           Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            height: context.tokens.hairlineWidth,
+            thickness: context.tokens.hairlineWidth,
+            color: apple.separator,
             indent: 16,
             endIndent: 16,
           ),
